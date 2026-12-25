@@ -15,7 +15,7 @@ Import results from three labs, hold anything unsafe, flag what needs attention,
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How is it put together, and why? |
 | [`docs/DATA-FORMAT.md`](docs/DATA-FORMAT.md) | What single format do all labs become? |
 | [`docs/VALIDATION.md`](docs/VALIDATION.md) | What can go wrong with the data, and what happens then? |
-| [`docs/DATABASE.md`](docs/DATABASE.md) and [`docs/schema.sql`](docs/schema.sql) | What is stored, and which rules does the database enforce? |
+| [`docs/DATABASE.md`](docs/DATABASE.md) and [the SQL](apps/api/migrations/0001_initial_schema.sql) | What is stored, and which rules does the database enforce? |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | How are logins, access and secrets protected? |
 | [`docs/PRIVACY-UK.md`](docs/PRIVACY-UK.md) | Which UK rules apply, and who is responsible for each? |
 | `AI_USAGE.md` *(written with the build)* | Which AI tools were used, and how was their work checked? The brief asks for this |

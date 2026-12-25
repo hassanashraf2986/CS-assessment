@@ -1,12 +1,11 @@
--- Lab Results Portal: PostgreSQL schema (design version).
--- Explained in docs/DATABASE.md. Becomes the first migration when the build starts.
+-- Lab Results Portal: first version of the PostgreSQL schema.
+-- Explained in docs/DATABASE.md. Never edit this file after release; add a new migration.
 --
 -- Two database roles are used:
 --   lrp_owner  owns the tables and runs migrations. The running portal never uses it.
 --   lrp_app    used by the running portal. Its rights are at the end of this file.
--- Both are created by the setup script, with passwords that come from secrets.
-
-BEGIN;
+-- Their passwords come from secrets. The setup command creates lrp_app and runs this file
+-- inside one transaction.
 
 -- ---------------------------------------------------------------------------
 -- Staff accounts and sessions
@@ -103,6 +102,7 @@ CREATE TABLE imports (
   file_bytes      integer NOT NULL CHECK (file_bytes >= 0),
   status          text NOT NULL CHECK (status IN ('COMPLETED', 'REJECTED')),
   reject_code     text,
+  reject_message  text,
   total_rows      integer NOT NULL DEFAULT 0 CHECK (total_rows >= 0),
   imported_rows   integer NOT NULL DEFAULT 0 CHECK (imported_rows >= 0),
   held_rows       integer NOT NULL DEFAULT 0 CHECK (held_rows >= 0),
@@ -110,7 +110,10 @@ CREATE TABLE imports (
   uploaded_by     uuid NOT NULL REFERENCES users (id),
   uploaded_at     timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT imports_rows_add_up CHECK (total_rows = imported_rows + held_rows + duplicate_rows),
-  CONSTRAINT imports_reject_has_reason CHECK ((status = 'REJECTED') = (reject_code IS NOT NULL)),
+  CONSTRAINT imports_reject_has_reason CHECK (
+    (status = 'REJECTED') = (reject_code IS NOT NULL) AND
+    (status = 'REJECTED') = (reject_message IS NOT NULL)
+  ),
   CONSTRAINT imports_completed_has_lab CHECK (status = 'REJECTED' OR lab IS NOT NULL)
 );
 CREATE INDEX imports_uploaded_at_idx ON imports (uploaded_at DESC);
@@ -121,12 +124,15 @@ CREATE TABLE import_rows (
   row_number       integer NOT NULL CHECK (row_number > 0),
   source_result_id text,
   raw_record       text NOT NULL,
+  fields           jsonb,
   content_hash     bytea NOT NULL CHECK (octet_length(content_hash) = 32),
   outcome          text NOT NULL CHECK (outcome IN ('IMPORTED', 'HELD', 'DUPLICATE')),
   UNIQUE (import_id, row_number)
 );
 COMMENT ON COLUMN import_rows.raw_record IS 'The record exactly as the lab sent it. Never changed.';
+COMMENT ON COLUMN import_rows.fields IS 'The same record split into named fields. Null if its columns did not line up.';
 CREATE INDEX import_rows_content_idx ON import_rows (content_hash);
+CREATE INDEX import_rows_source_idx ON import_rows (source_result_id);
 
 -- ---------------------------------------------------------------------------
 -- Results in the single format (docs/DATA-FORMAT.md)
@@ -199,6 +205,7 @@ CREATE TABLE held_record_reasons (
   held_record_id uuid NOT NULL REFERENCES held_records (id),
   reason_code    text NOT NULL,
   field          text NOT NULL,
+  message        text NOT NULL,
   PRIMARY KEY (held_record_id, reason_code, field)
 );
 
@@ -245,7 +252,7 @@ CREATE TRIGGER import_rows_permanent    BEFORE UPDATE OR DELETE OR TRUNCATE ON i
 -- No DELETE on any table, and clinical values can never be updated.
 -- ---------------------------------------------------------------------------
 
--- Staff accounts and reference ranges are created by the setup script as lrp_owner.
+-- Staff accounts and reference ranges are created by the setup command as lrp_owner.
 GRANT SELECT ON users, reference_range_sets, reference_ranges TO lrp_app;
 GRANT SELECT, INSERT ON sessions, patients, imports, import_rows, lab_results,
   result_reviews, held_records, held_record_reasons, audit_events TO lrp_app;
@@ -256,5 +263,3 @@ GRANT UPDATE (mfa_verified_at, last_seen_at, revoked_at) ON sessions TO lrp_app;
 GRANT UPDATE (identity_disputed_at) ON patients TO lrp_app;
 GRANT UPDATE (disputed_at) ON lab_results TO lrp_app;
 GRANT UPDATE (closed_by, closed_at, close_note) ON held_records TO lrp_app;
-
-COMMIT;
