@@ -1,4 +1,4 @@
-import type { LabCode, ResultDetail } from '@lrp/shared';
+import type { LabCode, RangeLimits } from '@lrp/shared';
 
 /** Lab names as staff know them. */
 export const LAB_NAMES: Record<LabCode, string> = {
@@ -53,7 +53,7 @@ export function formatNhsNumber(nhsNumber: string): string {
  * @returns The normal and critical ranges.
  */
 export function describeRange(
-  range: ResultDetail['range'],
+  range: RangeLimits,
   unit: string,
 ): { normal: string; critical: string } {
   const { normalLow, normalHigh, criticalLow, criticalHigh } = range;

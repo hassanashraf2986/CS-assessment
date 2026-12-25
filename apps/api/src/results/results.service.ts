@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
-import type { FlagLevel, Page, ResultDetail, ResultSummary } from '@lrp/shared';
+import type { FlagLevel, Page, PatientResults, ResultDetail, ResultSummary } from '@lrp/shared';
 import type { EntityManager } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import type { UserContext } from '../common/request-context.js';
@@ -9,6 +9,7 @@ import {
   RESULT_COLUMNS,
   RESULT_TABLES,
   type ResultRow,
+  toPatientResults,
   toResultDetail,
   toResultSummary,
 } from './result-row.js';
@@ -124,6 +125,33 @@ export class ResultsService {
       entityIds: [id],
     });
     return toResultDetail(row, await this.findHistory(id));
+  }
+
+  /**
+   * Shows every imported result for one patient, and records which ones were shown. The list is
+   * never cut short, because a doctor must be able to trust that it is complete.
+   *
+   * @param context - The doctor.
+   * @param patientId - Our own ID for the patient, not the NHS number.
+   * @returns The patient and all their results.
+   * @throws NotFoundException if there is no such patient.
+   */
+  async findByPatient(context: UserContext, patientId: string): Promise<PatientResults> {
+    const [first, ...others] = await this.database.query<ResultRow[]>(
+      `SELECT ${RESULT_COLUMNS} ${RESULT_TABLES} WHERE l.patient_id = $1
+        ORDER BY g.test_name, l.collected_on DESC, l.collected_at DESC NULLS LAST, l.id`,
+      [patientId],
+    );
+    // A patient is only ever saved together with a result, so no results means no patient.
+    if (!first) throw new NotFoundException('This patient does not exist.');
+    const rows: [ResultRow, ...ResultRow[]] = [first, ...others];
+    await this.audit.record(context, {
+      action: 'PATIENT_RESULTS_VIEWED',
+      entityType: 'result',
+      entityIds: rows.map((row) => row.id),
+      details: { patientId },
+    });
+    return toPatientResults(rows);
   }
 
   /**

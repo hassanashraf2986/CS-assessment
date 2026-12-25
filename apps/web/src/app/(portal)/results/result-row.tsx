@@ -1,6 +1,7 @@
 import type { ResultSummary } from '@lrp/shared';
 import { FlagBadge } from '@/components/flag-badge';
-import { formatDate, formatDateTime, formatNhsNumber } from '@/lib/format';
+import { formatDate, formatNhsNumber } from '@/lib/format';
+import { ReviewStatus } from './review-status';
 
 /** One result in the list. The whole row can be pressed. */
 export function ResultRow({ result, onOpen }: { result: ResultSummary; onOpen: () => void }) {
@@ -32,18 +33,7 @@ export function ResultRow({ result, onOpen }: { result: ResultSummary; onOpen: (
           <span className="block">Collected</span>
           {formatDate(result.collectedOn)}
         </span>
-        <span className="text-right text-sm md:text-left">
-          {result.hasWarning && (
-            <span className="block font-semibold text-abnormal">⚠ Check before use</span>
-          )}
-          {review ? (
-            <span className="text-muted">
-              Reviewed by {review.by}, {formatDateTime(review.at)}
-            </span>
-          ) : (
-            <span className="font-medium">To review</span>
-          )}
-        </span>
+        <ReviewStatus result={result} />
       </button>
     </li>
   );

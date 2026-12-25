@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { ResultDetail } from '@lrp/shared';
 import { FlagBadge } from '@/components/flag-badge';
 import { SidePanel } from '@/components/side-panel';
@@ -15,7 +16,13 @@ import { useApi } from '@/lib/use-api';
 import { ReviewBox } from './review-box';
 
 /** Who the patient is, the value, and how it compares with the range. */
-function MainFacts({ result }: { result: ResultDetail }) {
+function MainFacts({
+  result,
+  isOnPatientPage,
+}: {
+  result: ResultDetail;
+  isOnPatientPage: boolean;
+}) {
   const { patient } = result;
   const range = describeRange(result.range, result.unit);
   return (
@@ -25,6 +32,14 @@ function MainFacts({ result }: { result: ResultDetail }) {
         <p className="text-muted tabular-nums">
           NHS number {formatNhsNumber(patient.nhsNumber)} · born {formatDate(patient.birthDate)}
         </p>
+        {!isOnPatientPage && (
+          <Link
+            href={`/patients/${patient.id}`}
+            className="inline-flex min-h-11 items-center font-semibold text-brand underline"
+          >
+            See all results for this patient
+          </Link>
+        )}
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4">
           <p className="text-3xl font-bold tabular-nums">
             {result.value} <span className="text-lg font-normal">{result.unit}</span>
@@ -102,10 +117,13 @@ function Background({ result }: { result: ResultDetail }) {
 /** Shows one result beside the list. */
 export function ResultPanel({
   id,
+  isOnPatientPage = false,
   onClose,
   onReviewed,
 }: {
   id: string;
+  /** Hides the link to the page that is already open. */
+  isOnPatientPage?: boolean;
   onClose: () => void;
   onReviewed: () => void;
 }) {
@@ -121,7 +139,7 @@ export function ResultPanel({
               <p>{warning}</p>
             </Notice>
           ))}
-          <MainFacts result={result} />
+          <MainFacts result={result} isOnPatientPage={isOnPatientPage} />
           <ReviewBox
             result={result}
             onChanged={() => {

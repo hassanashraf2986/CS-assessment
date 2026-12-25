@@ -11,11 +11,22 @@ import { IdleWarning } from './idle-warning';
 import { HOME_PAGES, SessionContext } from './session';
 import { Button, EmptyState, ErrorNotice, Loading, Notice } from './ui';
 
-const PAGES: { href: string; label: string; role: Role }[] = [
-  { href: '/results', label: 'Results', role: 'DOCTOR' },
+interface PageLink {
+  href: string;
+  label: string;
+  role: Role;
+  /** Start of other addresses that belong to the same part of the portal. */
+  alsoCovers?: string;
+}
+
+const PAGES: PageLink[] = [
+  { href: '/results', label: 'Results', role: 'DOCTOR', alsoCovers: '/patients' },
   { href: '/imports', label: 'Upload files', role: 'LAB_STAFF' },
   { href: '/held-records', label: 'Review list', role: 'LAB_STAFF' },
 ];
+
+const covers = ({ href, alsoCovers }: PageLink, pathname: string): boolean =>
+  pathname.startsWith(href) || (!!alsoCovers && pathname.startsWith(alsoCovers));
 
 const ROLE_NAMES: Record<Role, string> = { DOCTOR: 'Doctor', LAB_STAFF: 'Lab Staff' };
 
@@ -55,7 +66,7 @@ function Frame({ user, children }: { user: CurrentUser; children: ReactNode }) {
   const [isSigningOut, setSigningOut] = useState(false);
   const pages = PAGES.filter((page) => page.role === user.role);
   const belongsToOtherRole = PAGES.some(
-    (page) => page.role !== user.role && pathname.startsWith(page.href),
+    (page) => page.role !== user.role && covers(page, pathname),
   );
 
   return (
@@ -74,7 +85,7 @@ function Frame({ user, children }: { user: CurrentUser; children: ReactNode }) {
               <Link
                 key={page.href}
                 href={page.href}
-                aria-current={pathname.startsWith(page.href) ? 'page' : undefined}
+                aria-current={covers(page, pathname) ? 'page' : undefined}
                 className="flex min-h-11 items-center border-b-3 border-transparent px-2 font-medium text-muted hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-ink"
               >
                 {page.label}

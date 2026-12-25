@@ -1,6 +1,13 @@
-import type { Alerts, ImportSummary, Page, ResultDetail, ResultSummary } from '@lrp/shared';
+import type {
+  Alerts,
+  ImportSummary,
+  Page,
+  PatientResults,
+  ResultDetail,
+  ResultSummary,
+} from '@lrp/shared';
 import { type Browser, signInAs } from './browser.js';
-import { labAFile, labARow, NHS } from './lab-files.js';
+import { labAFile, labARow, labCFile, labCRow, NHS } from './lab-files.js';
 import { startPortal, type TestPortal } from './portal.js';
 
 let portal: TestPortal;
@@ -139,4 +146,76 @@ it('answers "not found" for a result that does not exist', async () => {
   await doctor.get(`/api/results/${id}`).expect(404);
   await doctor.post(`/api/results/${id}/review`).expect(404);
   await doctor.get('/api/results/1').expect(400);
+});
+
+describe("one patient's results", () => {
+  const MAYA = '9990000204';
+  let patientId: string;
+  const open = async (): Promise<PatientResults> => {
+    const response = await doctor.get(`/api/patients/${patientId}/results`).expect(200);
+    return response.body as PatientResults;
+  };
+
+  beforeAll(async () => {
+    const maya = { nhs: MAYA, name: 'Maya Test' };
+    const sodium = { code: 'NA', test: 'Sodium', value: '140' };
+    await upload(
+      labAFile(
+        labARow({ ...maya, id: 'M-1', value: '4.1', collected: '01/10/2026' }),
+        labARow({ ...maya, ...sodium, id: 'M-2', collected: '05/12/2026' }),
+        labARow({ ...maya, id: 'M-3', value: '6.8', collected: '03/12/2026' }),
+        labARow({ ...maya, id: 'M-4', value: 'PENDING' }),
+      ),
+    );
+    await upload(
+      labCFile(
+        labCRow({
+          id: 'M-5',
+          nhs: MAYA,
+          name: '"TEST, Maya"',
+          value: '4.9',
+          collected: '11/12/2026',
+        }),
+      ),
+    );
+    patientId = (await search({ patient: 'maya' })).items[0]?.patient.id ?? '';
+  });
+
+  it('shows all of them from every lab, by test and then newest first', async () => {
+    const { patient, results, warnings } = await open();
+    expect(patient).toEqual({
+      id: patientId,
+      nhsNumber: MAYA,
+      name: 'Maya Test',
+      birthDate: '1980-04-09',
+    });
+    expect(results.map((item) => [item.testName, item.collectedOn, item.value, item.lab])).toEqual([
+      ['Potassium', '2026-12-03', '6.8', 'LAB_A'],
+      ['Potassium', '2026-11-12', '4.9', 'LAB_C'],
+      ['Potassium', '2026-10-01', '4.1', 'LAB_A'],
+      ['Sodium', '2026-12-05', '140', 'LAB_A'],
+    ]);
+    expect(results[0]?.range).toMatchObject({ normalLow: '3.5', normalHigh: '5.3' });
+    expect(warnings).toEqual([]);
+  });
+
+  it('records which results were shown, without naming the patient', async () => {
+    const { results } = await open();
+    const [entry] = await portal.owner.query<unknown[]>(
+      "SELECT entity_ids, details FROM audit_events WHERE action = 'PATIENT_RESULTS_VIEWED' ORDER BY id DESC LIMIT 1",
+    );
+    expect(entry).toEqual({ entity_ids: results.map((item) => item.id), details: { patientId } });
+  });
+
+  it('warns when another record disagrees about who the patient is', async () => {
+    await upload(labAFile(labARow({ id: 'M-6', nhs: MAYA, name: 'Maya Test', dob: '10/04/1980' })));
+    const { results, warnings } = await open();
+    expect(results).toHaveLength(4);
+    expect(warnings[0]).toContain('different name or date of birth');
+  });
+
+  it('answers "not found" for a patient who does not exist, and refuses an NHS number', async () => {
+    await doctor.get('/api/patients/00000000-0000-4000-8000-000000000000/results').expect(404);
+    await doctor.get(`/api/patients/${MAYA}/results`).expect(400);
+  });
 });

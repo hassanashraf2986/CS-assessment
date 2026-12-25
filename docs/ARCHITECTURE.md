@@ -101,6 +101,7 @@ The whole import is one database transaction. If anything fails halfway, nothing
 | `POST /results/search` | Doctor | List, filter and search |
 | `GET /results/:id` | Doctor | One result, its original values and history |
 | `POST /results/:id/review` | Doctor | Mark as reviewed |
+| `GET /patients/:id/results` | Doctor | Every result for one patient. The ID is our own, not the NHS number |
 | `GET /alerts` | Both | How many held records may be critical and, for doctors, how many critical results need review |
 | `GET /health` | None | Is the service running? No patient data |
 
@@ -116,6 +117,7 @@ All paths start with `/api`. In the demo, the full description is at `/api/docs`
 | Sign in | Both | Password, then one-time code |
 | Results | Doctor | Unreviewed critical results first; filters for flag and review status; patient search |
 | Result detail | Doctor | Value, range used, original value and unit, conversion, warnings, history, review button |
+| Patient | Doctor | All of one patient's results from every lab, grouped by test, newest first |
 | Upload | Lab Staff | Drag and drop, progress, then a clear total of imported, held and duplicate |
 | Import history | Lab Staff | Every file, including rejected ones |
 | Review list | Lab Staff | Possibly critical first; plain-English reasons beside the original record |

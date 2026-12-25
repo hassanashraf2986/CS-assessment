@@ -25,6 +25,7 @@ const EXPECTED: Record<string, string> = {
   'POST results/search': 'DOCTOR',
   'GET results/:id': 'DOCTOR',
   'POST results/:id/review': 'DOCTOR',
+  'GET patients/:id/results': 'DOCTOR',
 };
 
 let portal: TestPortal;

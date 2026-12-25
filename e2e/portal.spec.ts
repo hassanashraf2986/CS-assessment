@@ -223,6 +223,59 @@ test('pages work on a phone', async ({ page }) => {
   await expectAccessible(page);
 });
 
+test("a doctor sees all of one patient's results on one page", async ({ page }) => {
+  const sam = { nhs: NHS.sam, name: 'Sam Test' };
+  await signIn(page, USERS.lab);
+  await upload(
+    page,
+    'tuesday.csv',
+    labAFile(
+      labARow({ ...sam, id: 'E-6', value: '4.4', collected: '05/12/2026' }),
+      labARow({ ...sam, id: 'E-7', code: 'NA', test: 'Sodium', value: '119' }),
+    ),
+  );
+  await expect(page.getByText('2 imported, 0 held, 0 already received.')).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByText('You have signed out.')).toBeVisible();
+
+  await signIn(page, USERS.doctor);
+  await page.getByLabel('Patient name or NHS number').fill('sam');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('3 results for this search')).toBeVisible();
+  await page.getByRole('listitem').first().getByRole('button').click();
+  const panel = page.getByRole('dialog');
+  await panel.getByRole('link', { name: 'See all results for this patient' }).click();
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Sam Test' })).toBeVisible();
+  await expect(panel).toBeHidden();
+  await expect(page.getByText('3 results, 2 to review')).toBeVisible();
+  await expect(page.getByText('Kim Test')).toHaveCount(0);
+  const potassium = page.getByRole('region', { name: 'Potassium' }).getByRole('listitem');
+  await expect(potassium).toHaveCount(2);
+  await expect(potassium.first()).toContainText('5 Dec 2026');
+  await expectAccessible(page);
+  // Neither the address nor the title may identify the patient, because browsers keep both.
+  expect(new URL(page.url()).pathname).toMatch(/^\/patients\/[\da-f-]{36}$/u);
+  expect(page.url()).not.toContain(NHS.sam);
+  expect(await page.title()).not.toContain('Sam');
+
+  await page.getByRole('region', { name: 'Sodium' }).getByRole('button').click();
+  await expect(panel.getByRole('link', { name: 'See all results' })).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Mark as reviewed' }).click();
+  await panel.getByRole('button', { name: 'Yes, I have reviewed it' }).click();
+  await expect(panel).toContainText('By Dr Demo Doctor');
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('3 results, 1 to review')).toBeVisible();
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.goto('/patients/not-a-patient');
+  await expect(page.getByText('Patient not found')).toBeVisible();
+});
+
 test('every page has strict security headers', async ({ request }) => {
   const response = await request.get('/sign-in');
   const headers = response.headers();

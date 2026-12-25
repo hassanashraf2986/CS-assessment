@@ -1,4 +1,12 @@
-import type { FlagDirection, FlagLevel, LabCode, ResultDetail, ResultSummary } from '@lrp/shared';
+import type {
+  FlagDirection,
+  FlagLevel,
+  LabCode,
+  PatientResults,
+  RangeLimits,
+  ResultDetail,
+  ResultSummary,
+} from '@lrp/shared';
 import { Decimal } from 'decimal.js';
 import type { ReferenceRange } from '../domain/clinical-config.js';
 import { toDisplayValue } from '../domain/display-value.js';
@@ -8,6 +16,7 @@ import type { Comparator } from '../domain/values.js';
 /** One result joined with its patient, range and review, as read from the database. */
 export interface ResultRow {
   id: string;
+  patient_id: string;
   nhs_number: string;
   given_name: string;
   family_name: string;
@@ -59,6 +68,9 @@ export const RESULT_TABLES = `
   LEFT JOIN result_reviews v ON v.result_id = l.id
   LEFT JOIN users u ON u.id = v.reviewed_by`;
 
+const IDENTITY_WARNING =
+  'Another record with this NHS number has a different name or date of birth. Confirm who this patient is.';
+
 const toDecimal = (text: string | null): Decimal | null =>
   text === null ? null : new Decimal(text);
 
@@ -73,6 +85,14 @@ function toRange(row: ResultRow): ReferenceRange {
   };
 }
 
+const toRangeLimits = (row: ResultRow): RangeLimits => ({
+  version: row.range_version,
+  normalLow: row.normal_low,
+  normalHigh: row.normal_high,
+  criticalLow: row.critical_low,
+  criticalHigh: row.critical_high,
+});
+
 /**
  * Turns a database row into a line for the doctor's list.
  *
@@ -83,6 +103,7 @@ export function toResultSummary(row: ResultRow): ResultSummary {
   return {
     id: row.id,
     patient: {
+      id: row.patient_id,
       nhsNumber: row.nhs_number,
       name: `${row.given_name} ${row.family_name}`,
       birthDate: row.birth_date,
@@ -117,9 +138,7 @@ export function toResultDetail(row: ResultRow, history: ResultDetail['history'])
     );
   }
   if (row.identity_disputed_at) {
-    warnings.push(
-      'Another record with this NHS number has a different name or date of birth. Confirm who this patient is.',
-    );
+    warnings.push(IDENTITY_WARNING);
   }
   return {
     ...toResultSummary(row),
@@ -128,13 +147,7 @@ export function toResultDetail(row: ResultRow, history: ResultDetail['history'])
     collectedAt: row.collected_at?.toISOString() ?? null,
     importedAt: row.created_at.toISOString(),
     exactValue: `${row.comparator ?? ''}${row.value}`,
-    range: {
-      version: row.range_version,
-      normalLow: row.normal_low,
-      normalHigh: row.normal_high,
-      criticalLow: row.critical_low,
-      criticalHigh: row.critical_high,
-    },
+    range: toRangeLimits(row),
     original: {
       test: row.original_test,
       value: row.original_value,
@@ -148,5 +161,19 @@ export function toResultDetail(row: ResultRow, history: ResultDetail['history'])
     warnings,
     notes: row.note_codes.map((code) => (NOTE_MESSAGES as Record<string, string>)[code] ?? code),
     history,
+  };
+}
+
+/**
+ * Turns all of one patient's rows into the patient's page.
+ *
+ * @param rows - The patient's rows, already in order. There must be at least one.
+ * @returns The patient, any warning about who they are, and every result.
+ */
+export function toPatientResults(rows: [ResultRow, ...ResultRow[]]): PatientResults {
+  return {
+    patient: toResultSummary(rows[0]).patient,
+    warnings: rows[0].identity_disputed_at ? [IDENTITY_WARNING] : [],
+    results: rows.map((row) => ({ ...toResultSummary(row), range: toRangeLimits(row) })),
   };
 }

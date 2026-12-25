@@ -77,9 +77,17 @@ export interface HeldRecordDetail extends HeldRecordSummary {
   closeNote: string | null;
 }
 
+export interface PatientSummary {
+  /** Our own ID. It is safe in a web address, unlike an NHS number. */
+  id: string;
+  nhsNumber: string;
+  name: string;
+  birthDate: string;
+}
+
 export interface ResultSummary {
   id: string;
-  patient: { nhsNumber: string; name: string; birthDate: string };
+  patient: PatientSummary;
   testName: string;
   /** Value as shown to a doctor, with any < or > sign. */
   value: string;
@@ -92,6 +100,28 @@ export interface ResultSummary {
   review: { by: string; at: string } | null;
 }
 
+/** The limits that were used to flag a result. Null means no limit on that side. */
+export interface RangeLimits {
+  version: string;
+  normalLow: string | null;
+  normalHigh: string | null;
+  criticalLow: string | null;
+  criticalHigh: string | null;
+}
+
+/** One result on the patient's page. */
+export interface PatientResult extends ResultSummary {
+  range: RangeLimits;
+}
+
+/** Every imported result for one patient. */
+export interface PatientResults {
+  patient: PatientSummary;
+  warnings: string[];
+  /** In order of test name, with the newest result of each test first. */
+  results: PatientResult[];
+}
+
 export interface ResultDetail extends ResultSummary {
   sourceResultId: string;
   sourceReportId: string | null;
@@ -99,13 +129,7 @@ export interface ResultDetail extends ResultSummary {
   importedAt: string;
   /** The exact converted value, before any rounding for display. */
   exactValue: string;
-  range: {
-    version: string;
-    normalLow: string | null;
-    normalHigh: string | null;
-    criticalLow: string | null;
-    criticalHigh: string | null;
-  };
+  range: RangeLimits;
   original: {
     test: string;
     value: string;

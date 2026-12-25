@@ -19,6 +19,7 @@ export type AuditAction =
   | 'HELD_RECORD_CLOSED'
   | 'RESULT_LIST_VIEWED'
   | 'RESULT_VIEWED'
+  | 'PATIENT_RESULTS_VIEWED'
   | 'RESULT_REVIEWED';
 
 /** One thing to record. Details must never contain names, NHS numbers or result values. */
