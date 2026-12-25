@@ -9,7 +9,7 @@ import { CloseForm } from './close-form';
 
 /** The record as sent, with the fields that caused a problem marked. */
 function OriginalRecord({ record }: { record: HeldRecordDetail }) {
-  const problemFields = new Set(record.reasons.map((reason) => reason.field));
+  const problemFields = new Set(record.problemFields);
   return (
     <section className={`${CARD_STYLE} p-5`}>
       <h3 className="font-semibold">As sent by {LAB_NAMES[record.lab]}</h3>
@@ -17,7 +17,13 @@ function OriginalRecord({ record }: { record: HeldRecordDetail }) {
         <dl className="mt-1">
           {Object.entries(record.fields).map(([name, value]) => (
             <Detail key={name} label={name}>
-              <span className={problemFields.has(name) ? 'font-semibold text-abnormal' : ''}>
+              <span
+                className={
+                  problemFields.has(name)
+                    ? 'rounded bg-abnormal-soft px-1.5 py-0.5 font-semibold text-abnormal'
+                    : ''
+                }
+              >
                 {value === null || value.trim() === '' ? 'Empty' : value}
               </span>
             </Detail>

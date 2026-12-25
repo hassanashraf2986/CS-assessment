@@ -21,6 +21,7 @@ const ROLE_NAMES: Record<Role, string> = { DOCTOR: 'Doctor', LAB_STAFF: 'Lab Sta
 
 /** Tells both roles about held records that could hide a critical result. */
 function HeldRecordAlert({ role, alerts }: { role: Role; alerts: Alerts | null }) {
+  const isOnReviewList = usePathname().startsWith('/held-records');
   const count = alerts?.heldMayBeCritical ?? 0;
   if (count === 0) return null;
   const title = `${countOf(count, 'held record')} may be critical`;
@@ -35,9 +36,11 @@ function HeldRecordAlert({ role, alerts }: { role: Role; alerts: Alerts | null }
         ) : (
           <p>
             Contact the lab about {count === 1 ? 'it' : 'these'} first.{' '}
-            <Link href="/held-records" className="font-semibold text-brand underline">
-              Open the review list
-            </Link>
+            {!isOnReviewList && (
+              <Link href="/held-records" className="font-semibold text-brand underline">
+                Open the review list
+              </Link>
+            )}
           </p>
         )}
       </Notice>

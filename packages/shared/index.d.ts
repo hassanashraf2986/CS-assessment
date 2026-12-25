@@ -71,6 +71,8 @@ export interface HeldRecordDetail extends HeldRecordSummary {
   rowNumber: number;
   rawRecord: string;
   fields: Record<string, string | null> | null;
+  /** Names in `fields` that caused a problem. */
+  problemFields: string[];
   closedBy: string | null;
   closeNote: string | null;
 }

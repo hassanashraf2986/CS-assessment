@@ -3,6 +3,13 @@ import type { Role } from '@lrp/shared';
 import type { DataSource, EntityManager } from 'typeorm';
 import { hashPassword } from '../auth/passwords.js';
 
+/** What is needed to create a staff account. */
+export interface NewUser {
+  email: string;
+  role: Role;
+  displayName: string;
+}
+
 /** Audit entries read from the database at a time, so that a long log needs little memory. */
 const EXPORT_BATCH = 1000;
 
@@ -29,10 +36,7 @@ async function recordCommand(
  * @param user - Email address, role and name.
  * @returns The password. It is shown once and cannot be read again.
  */
-export async function createUser(
-  database: DataSource,
-  user: { email: string; role: Role; displayName: string },
-): Promise<string> {
+export async function createUser(database: DataSource, user: NewUser): Promise<string> {
   const password = randomBytes(PASSWORD_BYTES).toString('base64url');
   const hash = await hashPassword(password);
   await database.transaction(async (manager) => {

@@ -28,7 +28,10 @@ export function ResultRow({ result, onOpen }: { result: ResultSummary; onOpen: (
             {result.value} <span className="font-normal">{result.unit}</span>
           </span>
         </span>
-        <span className="text-sm text-muted">{formatDate(result.collectedOn)}</span>
+        <span className="text-sm text-muted">
+          <span className="block">Collected</span>
+          {formatDate(result.collectedOn)}
+        </span>
         <span className="text-right text-sm md:text-left">
           {result.hasWarning && (
             <span className="block font-semibold text-abnormal">⚠ Check before use</span>

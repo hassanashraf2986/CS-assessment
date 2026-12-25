@@ -14,9 +14,9 @@ import {
 import { useApi } from '@/lib/use-api';
 import { ReviewBox } from './review-box';
 
-/** Everything a doctor needs to check one result and its flag. */
-function ResultBody({ result }: { result: ResultDetail }) {
-  const { patient, original, conversion } = result;
+/** Who the patient is, the value, and how it compares with the range. */
+function MainFacts({ result }: { result: ResultDetail }) {
+  const { patient } = result;
   const range = describeRange(result.range, result.unit);
   return (
     <>
@@ -51,7 +51,15 @@ function ResultBody({ result }: { result: ResultDetail }) {
           </ul>
         </Notice>
       )}
+    </>
+  );
+}
 
+/** The original from the lab, and who has opened the result. */
+function Background({ result }: { result: ResultDetail }) {
+  const { original, conversion } = result;
+  return (
+    <>
       <section className={`${CARD_STYLE} p-5`}>
         <h3 className="font-semibold">As sent by {LAB_NAMES[result.lab]}</h3>
         <dl className="mt-1">
@@ -113,6 +121,7 @@ export function ResultPanel({
               <p>{warning}</p>
             </Notice>
           ))}
+          <MainFacts result={result} />
           <ReviewBox
             result={result}
             onChanged={() => {
@@ -120,7 +129,7 @@ export function ResultPanel({
               onReviewed();
             }}
           />
-          <ResultBody result={result} />
+          <Background result={result} />
         </>
       )}
     </SidePanel>

@@ -4,6 +4,7 @@ import type { HeldRecordDetail, HeldRecordSummary, Page } from '@lrp/shared';
 import type { EntityManager } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import type { UserContext } from '../common/request-context.js';
+import { toLabFieldNames } from '../domain/lab-field-names.js';
 
 const PAGE_SIZE = 25;
 
@@ -72,7 +73,7 @@ export class HeldRecordsService {
    * @throws NotFoundException if there is no such record.
    */
   async findDetail(context: UserContext, id: string): Promise<HeldRecordDetail> {
-    const [record] = await this.database.query<HeldRecordDetail[]>(
+    const [record] = await this.database.query<Omit<HeldRecordDetail, 'problemFields'>[]>(
       `SELECT ${SUMMARY_COLUMNS}, i.id AS "importId", i.file_name AS "fileName",
               r.row_number AS "rowNumber", r.raw_record AS "rawRecord", r.fields,
               u.display_name AS "closedBy", h.close_note AS "closeNote"
@@ -86,7 +87,8 @@ export class HeldRecordsService {
       entityType: 'held_record',
       entityIds: [id],
     });
-    return record;
+    const fields = record.reasons.map((reason) => reason.field);
+    return { ...record, problemFields: toLabFieldNames(record.lab, fields) };
   }
 
   /**

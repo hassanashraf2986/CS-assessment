@@ -124,13 +124,13 @@ CREATE TABLE import_rows (
   row_number       integer NOT NULL CHECK (row_number > 0),
   source_result_id text,
   raw_record       text NOT NULL,
-  fields           jsonb,
+  fields           json,
   content_hash     bytea NOT NULL CHECK (octet_length(content_hash) = 32),
   outcome          text NOT NULL CHECK (outcome IN ('IMPORTED', 'HELD', 'DUPLICATE')),
   UNIQUE (import_id, row_number)
 );
 COMMENT ON COLUMN import_rows.raw_record IS 'The record exactly as the lab sent it. Never changed.';
-COMMENT ON COLUMN import_rows.fields IS 'The same record split into named fields. Null if its columns did not line up.';
+COMMENT ON COLUMN import_rows.fields IS 'The same record split into named fields, in the lab''s own order. Null if its columns did not line up.';
 CREATE INDEX import_rows_content_idx ON import_rows (content_hash);
 CREATE INDEX import_rows_source_idx ON import_rows (source_result_id);
 

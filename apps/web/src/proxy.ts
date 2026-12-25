@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
-const API_URL = process.env.API_URL ?? 'http://localhost:4000';
+const API_URL = process.env.API_URL ?? 'http://127.0.0.1:4000';
 const IS_DEVELOPMENT = process.env.NODE_ENV === 'development';
 const USES_HTTPS = process.env.WEB_ORIGIN?.startsWith('https://') ?? false;
 

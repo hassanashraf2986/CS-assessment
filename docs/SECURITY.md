@@ -9,11 +9,14 @@ No system can be called 100% secure. Our target is OWASP ASVS Level 2, a recogni
 | Control | What we do |
 |---|---|
 | Passwords | Hashed with Argon2id: at least 19 MiB memory, 2 passes, 1 thread ([OWASP minimum][pw]) |
-| Password length | 15 to 128 characters, checked against a list of common passwords, with no forced symbols |
+| New passwords | Created by the portal from 144 random bits and shown once, so nobody can choose a weak one |
 | Second step | One-time code from an authenticator app (MFA). Each code works once |
-| Failed attempts | After 5 failures the account locks for 1 minute, then 5, then 15. Attempts are also limited by IP address |
-| Error message | Always "Email or password is incorrect", with similar timing, so nobody can discover which accounts exist |
-| New accounts | No sign-up page. Accounts are created by the setup script |
+| Failed attempts | After 5 wrong passwords or codes the account pauses for 1 minute, then 5, then 15. Attempts are also limited by IP address |
+| Error message | The same words and similar timing for every refusal, so nobody can discover which accounts exist |
+| New accounts | No sign-up page. An administrator creates accounts with a command on the server |
+| Lost phone | An administrator resets the one-time code after checking who the person is. The user is signed out everywhere |
+
+One-time codes are off in the demo so reviewers get in quickly. To try them, set `MFA_REQUIRED=true` in `.env` and run `npm start` again. The portal refuses to start in production without them.
 
 ## Staying signed in
 
@@ -58,10 +61,12 @@ The portal signs in to PostgreSQL as a limited user that:
 | Script injection, including through patient names | React escapes text; a strict Content Security Policy blocks unknown scripts |
 | Forged requests from another site (CSRF) | `SameSite=Strict`, plus a check of `Sec-Fetch-Site` with `Origin` as the fallback ([OWASP][csrf]) |
 | Harmful uploads | 5 MB and 10,000 record limits; content is checked, not just the file extension; files are read in memory and never run or saved to disk |
+| Faking an IP address to avoid the sign-in limits | The address comes from the connection itself, not from anything the browser claims |
 | Guessing record addresses | Random IDs, and the role check still applies |
 | Patient data left in browser caches | `Cache-Control: no-store` on every page and response with patient data |
-| Patient data in logs | Logs hold IDs and codes only; a test checks that names and NHS numbers don't appear |
-| Vulnerable packages | Exact versions locked; packages and code scanned on every change |
+| Patient data in logs | Logs hold route patterns, codes and request numbers only. Database error messages are never logged, because they can contain values. Tests check that names and NHS numbers don't appear |
+| Vulnerable packages | Exact versions locked, and checked for known problems on every change |
+| Taking over the server | The apps run as an unprivileged user who can't change the program's files. The API and database have no route to the internet |
 
 ## Secrets
 
@@ -82,18 +87,37 @@ The portal signs in to PostgreSQL as a limited user that:
 | `MFA_ENCRYPTION_KEY` | Encrypts one-time code secrets (AES-256-GCM) | Replace it; staff set up MFA again |
 
 - The portal refuses to start if a secret is missing, too short or still a placeholder.
-- A secret scanner (gitleaks) runs before each commit and on every change.
-- **Demo logins are the one exception.** The brief requires them in the README. They work only when `APP_ENV=demo`, and the script that creates them refuses to run in production.
+- A secret scanner (gitleaks) checks the code and its full history on every change pushed to GitHub. `npm run scan:secrets` runs it on your computer.
+- **Demo logins are the one exception.** The brief requires them in the README. They work only when `APP_ENV=demo`. Setting up the same database for production blocks them.
+
+## Administration
+
+These commands run on the server and need the database owner's password, which the portal itself never has:
+
+```bash
+docker compose run --rm --no-deps setup node dist/cli/admin.js create-user name@clinic.example DOCTOR "Full Name"
+```
+
+```bash
+docker compose run --rm --no-deps setup node dist/cli/admin.js reset-mfa name@clinic.example
+```
+
+```bash
+npm run --silent audit:export > audit-export.jsonl
+```
 
 ## Audit log
 
-Recorded: sign-in success and failure, sign-out, refused access, every file upload, every held record viewed or closed, every results list, search and result viewed, and every review.
+Recorded: sign-in success and failure, sign-out, refused access, every file upload, every held record viewed or closed, every results list, search and result viewed, every review, and every administration command.
 
 Each entry has the user, role, action, time, record IDs and a request number. It never contains names, NHS numbers, search text or result values.
 
 ## Known limits
 
 - Someone with full control of the database server could still tamper with it. Production should also copy the audit log to separate storage that can't be changed.
+- There is no page for changing a password yet. An administrator creates a new account instead.
+- A user who has not set up one-time codes yet is protected by the password alone until their first sign-in.
+- In the demo, the database owner is a PostgreSQL superuser. Production should use an owner without those rights.
 - Login limits by IP address are held in memory, so running several API copies would need a shared store such as Redis.
 - Data on the local demo disk is only as safe as the computer. Production needs encrypted disks and backups.
 

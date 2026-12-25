@@ -168,7 +168,7 @@ export function ChoiceGroup<T extends string>({
             type="button"
             aria-pressed={option.value === value}
             onClick={() => onChange(option.value)}
-            className="min-h-10 rounded px-3 font-medium text-ink transition-colors hover:bg-page aria-pressed:bg-brand aria-pressed:text-white"
+            className="min-h-9.5 rounded px-3 font-medium text-ink transition-colors hover:bg-page aria-pressed:bg-brand aria-pressed:text-white"
           >
             {option.label}
           </button>

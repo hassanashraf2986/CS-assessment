@@ -7,4 +7,4 @@ const settings = loadApiSettings(process.env);
 const app = await createApp(settings, {
   logger: new ConsoleLogger({ json: true, logLevels: ['log', 'warn', 'error', 'fatal'] }),
 });
-await app.listen(settings.API_PORT);
+await app.listen(settings.API_PORT, settings.API_HOST);

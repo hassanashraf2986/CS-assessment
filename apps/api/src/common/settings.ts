@@ -16,6 +16,8 @@ const baseSchema = z.object({
 
 const apiSchema = baseSchema
   .extend({
+    // Only this computer by default. Docker opens it to its own private network.
+    API_HOST: z.string().min(1).default('127.0.0.1'),
     API_PORT: z.coerce.number().int().positive().default(4000),
     WEB_ORIGIN: z.url(),
     APP_DB_PASSWORD: secret,
@@ -54,7 +56,10 @@ export const API_SETTINGS = Symbol('API_SETTINGS');
  * Files are safer than environment variables, which can appear in logs and crash reports.
  */
 function readSecretFiles(env: NodeJS.ProcessEnv): Record<string, string | undefined> {
-  const values: Record<string, string | undefined> = { ...env };
+  // A blank setting means the same as a missing one.
+  const values: Record<string, string | undefined> = Object.fromEntries(
+    Object.entries(env).filter(([, value]) => value !== ''),
+  );
   for (const [name, path] of Object.entries(env)) {
     if (name.endsWith('_FILE') && path) {
       values[name.slice(0, -'_FILE'.length)] = readFileSync(path, 'utf8').trim();

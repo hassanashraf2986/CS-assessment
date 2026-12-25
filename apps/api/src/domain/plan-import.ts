@@ -66,19 +66,22 @@ export function hashContent(lab: LabCode, record: SourceRecord): string {
     .digest('hex');
 }
 
+/** The details that must all match for a result to look like a repeat. */
+export interface RepeatDetails {
+  nhsNumber: string;
+  testCode: string;
+  collected: string;
+  comparator: string | null;
+  number: string;
+}
+
 /**
  * Creates a key that is equal for two results with the same patient, test, date and value.
  *
  * @param result - The parts of a result that matter.
  * @returns A key for spotting a result sent again under a new ID.
  */
-export function repeatKey(result: {
-  nhsNumber: string;
-  testCode: string;
-  collected: string;
-  comparator: string | null;
-  number: string;
-}): string {
+export function repeatKey(result: RepeatDetails): string {
   const { nhsNumber, testCode, collected, comparator, number } = result;
   return [nhsNumber, testCode, collected, `${comparator ?? ''}${number}`].join('|');
 }

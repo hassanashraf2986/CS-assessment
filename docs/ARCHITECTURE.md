@@ -38,7 +38,7 @@ flowchart LR
 ## Folder structure
 
 ```text
-Project/
+cloudserge-assessment/
 ├── README.md                 How to run it, data problems, assumptions
 ├── AI_USAGE.md               Which AI tools were used and how they were checked
 ├── PLAN.md                   This build, step by step
@@ -54,18 +54,18 @@ Project/
 │   │   ├── migrations/       Numbered SQL files
 │   │   └── src/
 │   │       ├── domain/       Clinical rules. No framework, no database
-│   │       │   ├── parsers/  One reader per lab
-│   │       │   ├── normalise/
-│   │       │   ├── validate/
-│   │       │   └── flag/
+│   │       │   └── parsers/  One reader per lab
 │   │       ├── auth/         Login, sessions, MFA, roles
 │   │       ├── imports/
 │   │       ├── held-records/
 │   │       ├── results/
 │   │       ├── audit/
+│   │       ├── database/     Connection, tables as classes, migrations
+│   │       ├── cli/          Setup and administration commands
 │   │       └── common/       Errors, logging, settings
 │   └── web/                  Pages and components
-└── packages/shared/          Types and reason codes used by both apps
+├── packages/shared/          Types used by both apps
+└── e2e/                      Browser tests
 ```
 
 The `domain/` folder is the heart of the portal. It contains plain functions that take a record and return a decision, so each rule can be tested on its own and explained line by line.
@@ -87,13 +87,13 @@ flowchart TD
   X --> T
 ```
 
-The whole import is one database transaction. If anything fails halfway, nothing is saved and the user is told to try again. Imports from the same lab run one at a time.
+The whole import is one database transaction. If anything fails halfway, nothing is saved and the user is told to try again. Imports run one at a time, so two people uploading the same file at once can't create the same result twice.
 
 ## API
 
 | Method and path | Role | Purpose |
 |---|---|---|
-| `POST /auth/login`, `/auth/mfa`, `/auth/logout`, `GET /auth/me` | Any | Sign in and out |
+| `POST /auth/login`, `/auth/mfa/setup`, `/auth/mfa`, `/auth/logout`, `GET /auth/me` | Any | Sign in and out |
 | `POST /imports` | Lab Staff | Upload one file |
 | `GET /imports`, `/imports/:id` | Lab Staff | Import history and totals |
 | `GET /held-records`, `/held-records/:id` | Lab Staff | Review list |
@@ -101,8 +101,10 @@ The whole import is one database transaction. If anything fails halfway, nothing
 | `POST /results/search` | Doctor | List, filter and search |
 | `GET /results/:id` | Doctor | One result, its original values and history |
 | `POST /results/:id/review` | Doctor | Mark as reviewed |
-| `GET /alerts` | Both | Number of held records that may be critical |
+| `GET /alerts` | Both | How many held records may be critical and, for doctors, how many critical results need review |
 | `GET /health` | None | Is the service running? No patient data |
+
+All paths start with `/api`. In the demo, the full description is at `/api/docs`.
 
 - Search uses `POST` so that names and NHS numbers never appear in web addresses, browser history or server logs.
 - Errors follow RFC 9457 (Problem Details), with a reference number the user can quote. They never include technical details.
@@ -122,6 +124,7 @@ Design rules:
 
 - Aim for WCAG 2.2 AA. Everything works by keyboard and at 200% zoom.
 - Flags use a word and an icon as well as colour, so colour-blind users don't miss a critical result.
+- Details open beside the list, so filters and position are kept.
 - Every screen has loading, empty and error states. Pages don't jump while loading.
 - A result shows as reviewed only after the server confirms it.
 - A warning appears before an inactive session ends.

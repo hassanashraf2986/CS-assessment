@@ -1,0 +1,109 @@
+# Runs the whole portal on this computer: npm run setup:env, then npm start.
+# Only the web page can be reached from outside Docker, and only from this computer.
+
+x-hardened: &hardened
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    # Failed statements and their values can contain patient data, so they are not logged.
+    command: ['postgres', '-c', 'log_min_error_statement=panic', '-c', 'log_error_verbosity=terse']
+    environment:
+      POSTGRES_USER: lrp_owner
+      POSTGRES_DB: &db-name lab_results
+      POSTGRES_PASSWORD_FILE: /run/secrets/owner_db_password
+    secrets: [owner_db_password]
+    volumes: ['db-data:/var/lib/postgresql']
+    networks: [internal]
+    healthcheck:
+      test:
+        ['CMD', 'pg_isready', '--username=lrp_owner', '--dbname=lab_results', '--host=127.0.0.1']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Creates or updates the tables, then stops. The API never has the owner's password.
+  setup:
+    image: lab-results-portal-api
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    command: ['node', 'dist/cli/setup.js']
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    environment:
+      APP_ENV: ${APP_ENV:?Run "npm run setup:env" first}
+      DB_HOST: db
+      DB_NAME: *db-name
+      OWNER_DB_PASSWORD_FILE: /run/secrets/owner_db_password
+      APP_DB_PASSWORD_FILE: /run/secrets/app_db_password
+      DEMO_DOCTOR_PASSWORD: ${DEMO_DOCTOR_PASSWORD:-}
+      DEMO_LAB_PASSWORD: ${DEMO_LAB_PASSWORD:-}
+    secrets: [owner_db_password, app_db_password]
+    networks: [internal]
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Its disk is not read-only, because Docker cannot then hand over the secrets below. It runs as
+  # a user who cannot change the program's files.
+  api:
+    <<: *hardened
+    image: lab-results-portal-api
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment:
+      APP_ENV: ${APP_ENV:?Run "npm run setup:env" first}
+      WEB_ORIGIN: ${WEB_ORIGIN:?}
+      API_HOST: 0.0.0.0
+      DB_HOST: db
+      DB_NAME: *db-name
+      APP_DB_PASSWORD_FILE: /run/secrets/app_db_password
+      MFA_ENCRYPTION_KEY_FILE: /run/secrets/mfa_encryption_key
+      MFA_REQUIRED: ${MFA_REQUIRED:-true}
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-15}
+      SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-8}
+    secrets: [app_db_password, mfa_encryption_key]
+    networks: [internal]
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:4000/api/health']
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  web:
+    <<: *hardened
+    read_only: true
+    tmpfs: [/tmp]
+    image: lab-results-portal-web
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    environment:
+      API_URL: http://api:4000
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      WEB_ORIGIN: ${WEB_ORIGIN:?}
+    ports: ['127.0.0.1:${WEB_PORT:-3000}:3000']
+    networks: [internal, public]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/sign-in']
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+networks:
+  public:
+  # Has no way out to the internet.
+  internal: { internal: true }
+
+volumes:
+  db-data:
+
+# Docker reads these from .env and hands them over as files, not as environment variables.
+secrets:
+  owner_db_password: { environment: OWNER_DB_PASSWORD }
+  app_db_password: { environment: APP_DB_PASSWORD }
+  mfa_encryption_key: { environment: MFA_ENCRYPTION_KEY }

@@ -15,10 +15,13 @@ const logger = new Logger('Requests');
 export function logRequest(request: Request, response: Response, next: NextFunction): void {
   const startedAt = performance.now();
   response.on('finish', () => {
+    const route = (request.route as { path?: string } | undefined)?.path ?? 'none';
+    // Docker asks every few seconds. Only a failure is worth a line.
+    if (route === '/api/health' && response.statusCode === 200) return;
     logger.log({
       requestId: (request as PortalRequest).requestId,
       method: request.method,
-      route: (request.route as { path?: string } | undefined)?.path ?? 'none',
+      route,
       status: response.statusCode,
       milliseconds: Math.round(performance.now() - startedAt),
     });

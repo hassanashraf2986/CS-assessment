@@ -11,6 +11,12 @@ import { parseLabFile } from '../domain/parsers/parse-lab-file.js';
 import { planImport } from '../domain/plan-import.js';
 import { ImportStore, type UploadedFileInfo } from './import-store.js';
 
+/** A file as it arrived from the browser. */
+export interface ReceivedFile {
+  name: string;
+  content: Buffer;
+}
+
 const PAGE_SIZE = 20;
 const MAX_FILE_NAME_LENGTH = 255;
 
@@ -45,10 +51,7 @@ export class ImportsService {
    * @param file - The file's name and bytes.
    * @returns The totals, or why the file was rejected.
    */
-  async importFile(
-    context: UserContext,
-    file: { name: string; content: Buffer },
-  ): Promise<ImportSummary> {
+  async importFile(context: UserContext, file: ReceivedFile): Promise<ImportSummary> {
     const upload: UploadedFileInfo = {
       id: randomUUID(),
       fileName: cleanFileName(file.name),

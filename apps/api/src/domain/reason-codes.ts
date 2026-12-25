@@ -41,6 +41,8 @@ export const REASON_CODES = [
   'RESULT_CHANGED',
   'CONFLICT_OPEN',
 ] as const;
+
+/** One reason from {@link REASON_CODES}. */
 export type ReasonCode = (typeof REASON_CODES)[number];
 
 /** Why a whole file was rejected. */
@@ -52,6 +54,8 @@ export const FILE_REJECT_CODES = [
   'FILE_LAYOUT_UNKNOWN',
   'FILE_DAMAGED',
 ] as const;
+
+/** One reason from {@link FILE_REJECT_CODES}. */
 export type FileRejectCode = (typeof FILE_REJECT_CODES)[number];
 
 /** Something a doctor should know about an imported result. */

@@ -74,7 +74,7 @@ export class ImportRowEntity {
   @Column('integer', { name: 'row_number' }) rowNumber: number;
   @Column('text', { name: 'source_result_id', nullable: true }) sourceResultId: string | null;
   @Column('text', { name: 'raw_record' }) rawRecord: string;
-  @Column('jsonb', { nullable: true }) fields: Record<string, string | null> | null;
+  @Column('json', { nullable: true }) fields: Record<string, string | null> | null;
   @Column('bytea', { name: 'content_hash' }) contentHash: Buffer;
   @Column('text') outcome: 'IMPORTED' | 'HELD' | 'DUPLICATE';
 }

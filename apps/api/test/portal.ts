@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { LoggerService } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DataSource } from 'typeorm';
 import { inject } from 'vitest';
@@ -21,7 +22,10 @@ export interface TestPortal {
 }
 
 /** Starts the real API on a new copy of the prepared database. */
-export async function startPortal(changes: Partial<ApiSettings> = {}): Promise<TestPortal> {
+export async function startPortal(
+  changes: Partial<ApiSettings> = {},
+  logger: LoggerService | false = false,
+): Promise<TestPortal> {
   const server = inject('database');
   const name = `test_${randomUUID().replaceAll('-', '')}`;
   const connect = async (database: string, username: string): Promise<DataSource> => {
@@ -62,7 +66,7 @@ export async function startPortal(changes: Partial<ApiSettings> = {}): Promise<T
     }),
     ...changes,
   };
-  const app = await createApp(settings, { logger: false });
+  const app = await createApp(settings, { logger });
   await app.init();
   const owner = await connect(name, OWNER_ROLE);
   return {

@@ -72,6 +72,12 @@ it('shows the record exactly as the lab sent it', async () => {
   const response = await labStaff.get(`/api/held-records/${items[0]?.id}`).expect(200);
   const record = response.body as HeldRecordDetail;
   expect(record.rawRecord).toContain('H-2');
+  expect(record.problemFields).toEqual(['nhs_number']);
+  expect(Object.keys(record.fields ?? {}).slice(0, 3)).toEqual([
+    'result_id',
+    'nhs_number',
+    'patient_name',
+  ]);
   expect(record).toMatchObject({ rowNumber: 2, closedBy: null, closeNote: null });
 });
 

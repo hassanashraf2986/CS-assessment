@@ -20,7 +20,7 @@ function HeldRecordRow({ record, onOpen }: { record: HeldRecordSummary; onOpen: 
       <button
         type="button"
         onClick={onOpen}
-        className="grid w-full items-start gap-x-4 gap-y-1 px-4 py-3 text-left hover:bg-page focus-visible:-outline-offset-4 md:grid-cols-[10rem_1fr_9rem]"
+        className="grid w-full items-start gap-x-4 gap-y-1 px-4 py-3 text-left hover:bg-page focus-visible:-outline-offset-4 md:grid-cols-[10rem_1fr_11rem]"
       >
         <span>
           <span className="block font-semibold">{record.sourceResultId ?? 'No result ID'}</span>
@@ -39,9 +39,8 @@ function HeldRecordRow({ record, onOpen }: { record: HeldRecordSummary; onOpen: 
           ))}
         </span>
         <span className="text-sm text-muted md:text-right">
-          {record.closedAt
-            ? `Closed ${formatDateTime(record.closedAt)}`
-            : `Received ${formatDateTime(record.receivedAt)}`}
+          <span className="block">{record.closedAt ? 'Closed' : 'Received'}</span>
+          {formatDateTime(record.closedAt ?? record.receivedAt)}
         </span>
       </button>
     </li>
