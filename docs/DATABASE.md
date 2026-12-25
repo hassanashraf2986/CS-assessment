@@ -1,6 +1,6 @@
 # Database design
 
-**Why this document exists:** it explains what is stored, how it connects, and which safety rules the database enforces itself. The full SQL is in [schema.sql](schema.sql).
+**Why this document exists:** it explains what is stored, how it connects, and which safety rules the database enforces itself. The full SQL is in [0001_initial_schema.sql](../apps/api/migrations/0001_initial_schema.sql).
 
 ## Tables
 

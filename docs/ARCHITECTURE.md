@@ -51,7 +51,7 @@ Project/
 │   └── plausible_limits.json Our limits for values that look wrong
 ├── apps/
 │   ├── api/
-│   │   ├── migrations/       SQL, starting from docs/schema.sql
+│   │   ├── migrations/       Numbered SQL files
 │   │   └── src/
 │   │       ├── domain/       Clinical rules. No framework, no database
 │   │       │   ├── parsers/  One reader per lab
