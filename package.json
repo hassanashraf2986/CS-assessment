@@ -20,14 +20,14 @@
     "dev:api": "npm run start:dev -w apps/api",
     "dev:web": "npm run dev -w apps/web",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit",
     "lint": "npm run lint --workspaces --if-present && npm run lint:docs",
     "lint:docs": "eslint --config eslint.docs.config.mjs \"apps/*/src/**/*.{ts,tsx}\"",
     "test": "npm run test --workspaces --if-present",
     "test:rules": "npm run test:unit -w apps/api",
     "test:browser": "playwright test",
     "audit:export": "docker compose run --rm --no-deps setup node dist/cli/admin.js export-audit",
-    "scan:secrets": "docker run --rm -v \"$PWD:/repo:ro\" ghcr.io/gitleaks/gitleaks:latest dir /repo --config /repo/.gitleaks.toml --redact --no-banner"
+    "scan:secrets": "git log --patch --all -- . ':!package-lock.json' | docker run --rm --interactive --env GITLEAKS_CONFIG_TOML=\"$(cat .gitleaks.toml)\" ghcr.io/gitleaks/gitleaks:latest stdin --redact --no-banner"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

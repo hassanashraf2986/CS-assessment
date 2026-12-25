@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { Alerts, CurrentUser, Role } from '@lrp/shared';
-import { callApi, goToSignIn } from '@/lib/api';
+import { signOut } from '@/lib/api';
 import { countOf } from '@/lib/format';
 import { useApi } from '@/lib/use-api';
 import { IdleWarning } from './idle-warning';
@@ -58,13 +58,6 @@ function Frame({ user, children }: { user: CurrentUser; children: ReactNode }) {
     (page) => page.role !== user.role && pathname.startsWith(page.href),
   );
 
-  const signOut = async (): Promise<void> => {
-    setSigningOut(true);
-    // Leave the page even if the call fails, so that no patient data stays on the screen.
-    await callApi('/auth/logout', { method: 'POST' }).catch(() => undefined);
-    goToSignIn('signed-out');
-  };
-
   return (
     <SessionContext value={{ user, alerts, reloadAlerts }}>
       <a
@@ -93,7 +86,14 @@ function Frame({ user, children }: { user: CurrentUser; children: ReactNode }) {
               <span className="block font-semibold">{user.displayName}</span>
               <span className="text-muted">{ROLE_NAMES[user.role]}</span>
             </p>
-            <Button look="secondary" isBusy={isSigningOut} onClick={() => void signOut()}>
+            <Button
+              look="secondary"
+              isBusy={isSigningOut}
+              onClick={() => {
+                setSigningOut(true);
+                void signOut('signed-out');
+              }}
+            >
               Sign out
             </Button>
           </div>

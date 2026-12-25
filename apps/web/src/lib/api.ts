@@ -30,6 +30,24 @@ export function goToSignIn(reason: 'ended' | 'idle' | 'signed-out'): void {
   window.location.replace(`/sign-in?reason=${reason}`);
 }
 
+/** Longest wait for the server while signing out. */
+const SIGN_OUT_TIMEOUT_MS = 3_000;
+
+/**
+ * Ends the session on the server, then leaves. It leaves even if the server does not answer, so
+ * that no patient data stays on the screen.
+ *
+ * @param reason - Shown on the sign-in page.
+ */
+export async function signOut(reason: 'idle' | 'signed-out'): Promise<void> {
+  await callApi('/auth/logout', {
+    method: 'POST',
+    redirectWhenSignedOut: false,
+    signal: AbortSignal.timeout(SIGN_OUT_TIMEOUT_MS),
+  }).catch(() => undefined);
+  goToSignIn(reason);
+}
+
 /** Reads when the server last heard from this browser. */
 export function readLastContact(): number {
   return Number(localStorage.getItem(LAST_CONTACT_KEY)) || 0;

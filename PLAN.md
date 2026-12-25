@@ -1,6 +1,6 @@
 # Build plan: Lab Results Portal
 
-**Status:** waiting for approval. The design documents are written. No application code exists yet.
+**Status:** built. Every step below is finished.
 
 ## Goal
 
@@ -10,7 +10,7 @@ Import results from three labs, hold anything unsafe, flag what needs attention,
 
 | File | Question it answers for the client |
 |---|---|
-| `README.md` *(written with the build)* | How do I run it? What was wrong with the data? What did you assume? One page, as the brief asks |
+| `README.md` | How do I run it? What was wrong with the data? What did you assume? One page, as the brief asks |
 | `PLAN.md` | What is being built, in what order, and how do we know it works? |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How is it put together, and why? |
 | [`docs/DATA-FORMAT.md`](docs/DATA-FORMAT.md) | What single format do all labs become? |
@@ -18,7 +18,7 @@ Import results from three labs, hold anything unsafe, flag what needs attention,
 | [`docs/DATABASE.md`](docs/DATABASE.md) and [the SQL](apps/api/migrations/0001_initial_schema.sql) | What is stored, and which rules does the database enforce? |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | How are logins, access and secrets protected? |
 | [`docs/PRIVACY-UK.md`](docs/PRIVACY-UK.md) | Which UK rules apply, and who is responsible for each? |
-| `AI_USAGE.md` *(written with the build)* | Which AI tools were used, and how was their work checked? The brief asks for this |
+| `AI_USAGE.md` | Which AI tools were used, and how was their work checked? The brief asks for this |
 
 ## Scope
 

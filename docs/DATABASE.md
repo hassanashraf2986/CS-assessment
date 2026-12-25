@@ -63,4 +63,4 @@ erDiagram
 
 ## Tested
 
-The SQL was run on a temporary PostgreSQL 19 database with the ten supplied reference ranges. Each rule above was tested by trying to break it. The first run found that a held record could be closed without a note; that is now fixed. The build repeats these tests on PostgreSQL 18, the version the portal will use.
+Before the build, each rule above was tested by trying to break it. That found that a held record could be closed without a note, which is now fixed. The automated tests in `apps/api/test` start a temporary PostgreSQL 18 and check the rules that protect results, reviews and the audit log on every run.

@@ -2,34 +2,82 @@
   "version": "1.0",
   "description": "Accepted names and units for each test. Letter case, extra spaces and the two micro signs are ignored. Anything not listed is held for review.",
   "tests": [
-    { "code": "GLU", "names": ["Glucose", "Glucose (fasting)"], "units": [
-      { "names": ["mmol/L"], "factor": "1", "rule": null },
-      { "names": ["mg/dL"], "factor": "0.0555074", "rule": "GLU_MG_DL" } ] },
-    { "code": "K", "names": ["Potassium", "K+"], "units": [
-      { "names": ["mmol/L"], "factor": "1", "rule": null },
-      { "names": ["mEq/L"], "factor": "1", "rule": "K_MEQ_L" } ] },
-    { "code": "NA", "names": ["Sodium", "NA+"], "units": [
-      { "names": ["mmol/L"], "factor": "1", "rule": null },
-      { "names": ["mEq/L"], "factor": "1", "rule": "NA_MEQ_L" } ] },
-    { "code": "CREA", "names": ["Creatinine", "CREAT"], "units": [
-      { "names": ["umol/L"], "factor": "1", "rule": null },
-      { "names": ["mg/dL"], "factor": "88.4", "rule": "CREA_MG_DL" } ] },
-    { "code": "HGB", "names": ["Haemoglobin"], "units": [
-      { "names": ["g/L"], "factor": "1", "rule": null },
-      { "names": ["g/dL"], "factor": "10", "rule": "HGB_G_DL" } ] },
-    { "code": "WBC", "names": ["White blood cell count", "White Cell Count"], "units": [
-      { "names": ["10^9/L", "10*9/L", "x10^9/L"], "factor": "1", "rule": null },
-      { "names": ["K/uL"], "factor": "1", "rule": "WBC_K_UL" } ] },
-    { "code": "PLT", "names": ["Platelets", "Platelet Count"], "units": [
-      { "names": ["10^9/L", "10*9/L", "x10^9/L"], "factor": "1", "rule": null },
-      { "names": ["K/uL"], "factor": "1", "rule": "PLT_K_UL" } ] },
-    { "code": "TSH", "names": ["Thyroid stimulating hormone"], "units": [
-      { "names": ["mIU/L"], "factor": "1", "rule": null },
-      { "names": ["uIU/mL"], "factor": "1", "rule": "TSH_UIU_ML" } ] },
-    { "code": "CRP", "names": ["C-reactive protein"], "units": [
-      { "names": ["mg/L"], "factor": "1", "rule": null },
-      { "names": ["mg/dL"], "factor": "10", "rule": "CRP_MG_DL" } ] },
-    { "code": "HBA1C", "names": ["HbA1c"], "units": [
-      { "names": ["mmol/mol"], "factor": "1", "rule": null } ] }
+    {
+      "code": "GLU",
+      "names": ["Glucose", "Glucose (fasting)"],
+      "units": [
+        { "names": ["mmol/L"], "factor": "1", "rule": null },
+        { "names": ["mg/dL"], "factor": "0.0555074", "rule": "GLU_MG_DL" }
+      ]
+    },
+    {
+      "code": "K",
+      "names": ["Potassium", "K+"],
+      "units": [
+        { "names": ["mmol/L"], "factor": "1", "rule": null },
+        { "names": ["mEq/L"], "factor": "1", "rule": "K_MEQ_L" }
+      ]
+    },
+    {
+      "code": "NA",
+      "names": ["Sodium", "NA+"],
+      "units": [
+        { "names": ["mmol/L"], "factor": "1", "rule": null },
+        { "names": ["mEq/L"], "factor": "1", "rule": "NA_MEQ_L" }
+      ]
+    },
+    {
+      "code": "CREA",
+      "names": ["Creatinine", "CREAT"],
+      "units": [
+        { "names": ["umol/L"], "factor": "1", "rule": null },
+        { "names": ["mg/dL"], "factor": "88.4", "rule": "CREA_MG_DL" }
+      ]
+    },
+    {
+      "code": "HGB",
+      "names": ["Haemoglobin"],
+      "units": [
+        { "names": ["g/L"], "factor": "1", "rule": null },
+        { "names": ["g/dL"], "factor": "10", "rule": "HGB_G_DL" }
+      ]
+    },
+    {
+      "code": "WBC",
+      "names": ["White blood cell count", "White Cell Count"],
+      "units": [
+        { "names": ["10^9/L", "10*9/L", "x10^9/L"], "factor": "1", "rule": null },
+        { "names": ["K/uL"], "factor": "1", "rule": "WBC_K_UL" }
+      ]
+    },
+    {
+      "code": "PLT",
+      "names": ["Platelets", "Platelet Count"],
+      "units": [
+        { "names": ["10^9/L", "10*9/L", "x10^9/L"], "factor": "1", "rule": null },
+        { "names": ["K/uL"], "factor": "1", "rule": "PLT_K_UL" }
+      ]
+    },
+    {
+      "code": "TSH",
+      "names": ["Thyroid stimulating hormone"],
+      "units": [
+        { "names": ["mIU/L"], "factor": "1", "rule": null },
+        { "names": ["uIU/mL"], "factor": "1", "rule": "TSH_UIU_ML" }
+      ]
+    },
+    {
+      "code": "CRP",
+      "names": ["C-reactive protein"],
+      "units": [
+        { "names": ["mg/L"], "factor": "1", "rule": null },
+        { "names": ["mg/dL"], "factor": "10", "rule": "CRP_MG_DL" }
+      ]
+    },
+    {
+      "code": "HBA1C",
+      "names": ["HbA1c"],
+      "units": [{ "names": ["mmol/mol"], "factor": "1", "rule": null }]
+    }
   ]
 }

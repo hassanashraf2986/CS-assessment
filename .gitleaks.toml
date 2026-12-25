@@ -3,6 +3,7 @@ title = "Lab Results Portal secret scan"
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Local files that are never committed"
-paths = ['''(^|/)\.env$''', '''node_modules''', '''\.next''', '''(^|/)dist/''', '''package-lock\.json''']
+[[allowlists]]
+description = "A made-up value in secret-box.spec.ts. It protects nothing."
+regexTarget = "line"
+regexes = ['''a-test-key-that-is-long-enough''']

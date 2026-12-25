@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { callApi, goToSignIn, readLastContact } from '@/lib/api';
+import { callApi, readLastContact, signOut } from '@/lib/api';
 import { Button } from './ui';
 
 const CHECK_EVERY_MS = 5_000;
@@ -23,7 +23,11 @@ export function IdleWarning({ idleMinutes }: { idleMinutes: number }) {
     };
     const check = (): void => {
       const quietFor = Date.now() - readLastContact();
-      if (quietFor >= limit) return goToSignIn('idle');
+      if (quietFor >= limit) {
+        clearInterval(timer);
+        void signOut('idle');
+        return;
+      }
       const left = limit - quietFor;
       const isActive = lastActivity > readLastContact();
       if (left > WARN_BEFORE_MS && isActive && quietFor > PING_AFTER_MS) {

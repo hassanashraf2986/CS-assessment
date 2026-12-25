@@ -149,9 +149,11 @@ A genuine extreme value is held, not hidden. It's marked as possibly critical an
 | Two doctors review the same result | The first is kept. The second sees who reviewed it and when |
 | Reference ranges missing or invalid | The portal refuses to start |
 | Reference ranges change | New imports use the new version. Old flags keep theirs |
-| Session ends during work | The user signs in again and returns to the same page |
+| Session ends during work | The user signs in again. Everything the portal confirmed before that is saved |
 | Code or spreadsheet formulas typed into a name | Shown as plain text, never run |
 
 ## What staff do with a held record
 
 Staff see the original record beside plain reasons, for example: *"The collection date 31/11/2026 does not exist. Ask Lab A for the correct date."* They contact the lab, then close the record with a note. The corrected result arrives in a new file and goes through every check again.
+
+**Known limit:** if a result was already imported, a later correction with the same ID is held and the doctor sees a warning, but it can't replace the first value yet. The lab must send it under a new ID. Replacing results safely needs rules from the clinic about who approves it.

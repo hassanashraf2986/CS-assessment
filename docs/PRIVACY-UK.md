@@ -55,17 +55,17 @@ This lowers the risk. It doesn't settle the question.
 |---|---|---|
 | NHS number, name, date of birth | Match each result to the right patient | Doctors; Lab Staff only in held records |
 | Results and original records | Care, and proof of what the lab sent | Doctors see results; Lab Staff see held records |
-| Staff name, email, role | Sign-in and accountability | Doctors see reviewer names |
+| Staff name, email, role | Sign-in and accountability | Doctors see who opened or reviewed a result |
 | Audit entries, including IP address | Accountability and breach investigation | Administrator |
 
-We don't collect addresses, phone numbers or anything the labs don't send. There are no analytics, adverts or outside services. The only cookie is the one needed for sign-in.
+We don't collect addresses, phone numbers or anything the labs don't send. There are no analytics, adverts or outside services. The only cookie is the one needed for sign-in. The browser also keeps the time the portal was last used, so that it can warn before signing someone out.
 
 ## Patients' rights
 
 | Request | How it would be handled |
 |---|---|
 | See their data | The administrator finds all records by NHS number |
-| Correct a mistake | The lab sends a corrected result; the original stays for safety |
+| Correct a mistake | The lab sends a corrected result under a new ID; the original stays for safety |
 | Delete data | Usually limited for health records that must be kept. The clinic decides each case |
 
 ## During development
