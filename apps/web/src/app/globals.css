@@ -1,26 +1,62 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+/* Colours meet WCAG 2.2 AA (at least 4.5 to 1) on every background they are used on. */
+@theme {
+  --color-page: #f3f6f8;
+  --color-surface: #ffffff;
+  --color-ink: #13222b;
+  --color-muted: #4d5c67;
+  --color-line: #d5dde3;
+  --color-control: #7b8a95;
+  --color-brand: #0b5563;
+  --color-brand-dark: #073f4a;
+  --color-brand-soft: #e3f0f2;
+  --color-critical: #a5121c;
+  --color-critical-soft: #fdeaea;
+  --color-abnormal: #7a4300;
+  --color-abnormal-soft: #fff1da;
+  --color-normal: #155f34;
+  --color-normal-soft: #e6f4ec;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+/* The side panel slides in from the right. */
+.side-panel {
+  translate: 0 0;
+  transition: translate 180ms ease-out;
+
+  @starting-style {
+    translate: 2rem 0;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(19 34 43 / 45%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
