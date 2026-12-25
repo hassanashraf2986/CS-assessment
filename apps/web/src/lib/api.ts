@@ -25,9 +25,13 @@ export interface CallOptions {
   redirectWhenSignedOut?: boolean;
 }
 
-/** Leaves with a full page load, so no patient data stays in memory. */
-export function goToSignIn(reason: 'ended' | 'idle' | 'signed-out'): void {
-  window.location.replace(`/sign-in?reason=${reason}`);
+/**
+ * Leaves with a full page load, so no patient data stays in memory.
+ *
+ * @param reason - Shown on the sign-in page. Null shows no message.
+ */
+export function goToSignIn(reason: 'ended' | 'idle' | 'signed-out' | null): void {
+  window.location.replace(reason ? `/sign-in?reason=${reason}` : '/sign-in');
 }
 
 /** Longest wait for the server while signing out. */
@@ -45,10 +49,12 @@ export async function signOut(reason: 'idle' | 'signed-out'): Promise<void> {
     redirectWhenSignedOut: false,
     signal: AbortSignal.timeout(SIGN_OUT_TIMEOUT_MS),
   }).catch(() => undefined);
+  // Forgets this session, so that the next visit is not told that it ended.
+  if (reason === 'signed-out') localStorage.removeItem(LAST_CONTACT_KEY);
   goToSignIn(reason);
 }
 
-/** Reads when the server last heard from this browser. */
+/** Reads when the server last heard from this browser. It is 0 if nobody has signed in here. */
 export function readLastContact(): number {
   return Number(localStorage.getItem(LAST_CONTACT_KEY)) || 0;
 }
@@ -89,7 +95,10 @@ export async function callApi<T>(path: string, options: CallOptions = {}): Promi
     if (signal?.aborted) throw error;
     throw new ApiError(0, 'Cannot reach the portal. Check your connection and try again.');
   }
-  if (response.status === 401 && redirectWhenSignedOut) goToSignIn('ended');
+  if (response.status === 401 && redirectWhenSignedOut) {
+    // On a first visit there was no session that could have ended.
+    goToSignIn(readLastContact() === 0 ? null : 'ended');
+  }
   if (!response.ok) throw await toError(response);
   localStorage.setItem(LAST_CONTACT_KEY, String(Date.now()));
   return (response.status === 204 ? undefined : await response.json()) as T;

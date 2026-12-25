@@ -165,6 +165,36 @@ test('nothing is left on the screen after signing out', async ({ page }) => {
   await expect(page.getByText('Sam Test')).toHaveCount(0);
 });
 
+test('only a session that really ended is reported as ended', async ({ page, context }) => {
+  const ENDED = 'Your session has ended';
+  // The portal leaves these pages at once, so the test must not wait for them to finish loading.
+  const openNew = async (path: string): Promise<Page> => {
+    const tab = await context.newPage();
+    await tab.goto(path, { waitUntil: 'commit' });
+    return tab;
+  };
+
+  const firstVisit = await openNew('/');
+  await expect(firstVisit.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(firstVisit.getByText(ENDED)).toHaveCount(0);
+
+  await signIn(page, USERS.doctor);
+  await context.clearCookies();
+  const later = await openNew('/results');
+  await expect(later.getByText(ENDED)).toBeVisible();
+
+  await signIn(later, USERS.doctor);
+  const otherTab = await openNew('/results');
+  await expect(otherTab.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await later.getByRole('button', { name: 'Sign out' }).click();
+  await expect(later.getByText('You have signed out.')).toBeVisible();
+  await expect(otherTab.getByText('You have signed out.')).toBeVisible({ timeout: 10_000 });
+
+  const nextVisit = await openNew('/');
+  await expect(nextVisit.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(nextVisit.getByText(ENDED)).toHaveCount(0);
+});
+
 test('an unused session warns first, then ends', async ({ page }) => {
   await page.clock.install();
   await signIn(page, USERS.doctor);

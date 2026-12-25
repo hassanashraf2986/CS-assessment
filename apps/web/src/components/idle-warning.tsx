@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { callApi, readLastContact, signOut } from '@/lib/api';
+import { callApi, goToSignIn, readLastContact, signOut } from '@/lib/api';
 import { Button } from './ui';
 
 const CHECK_EVERY_MS = 5_000;
@@ -22,6 +22,12 @@ export function IdleWarning({ idleMinutes }: { idleMinutes: number }) {
       lastActivity = Date.now();
     };
     const check = (): void => {
+      if (readLastContact() === 0) {
+        // The user signed out in another tab.
+        clearInterval(timer);
+        goToSignIn('signed-out');
+        return;
+      }
       const quietFor = Date.now() - readLastContact();
       if (quietFor >= limit) {
         clearInterval(timer);
