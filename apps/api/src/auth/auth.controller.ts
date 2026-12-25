@@ -1,8 +1,8 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import { ApiProperty, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import type { CurrentUser } from '@lrp/shared';
-import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import type { CurrentUser, MfaSetup } from '@lrp/shared';
+import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import type { Response } from 'express';
 import { AuditService } from '../audit/audit.service.js';
 import { AnyContext, CurrentContext, type PortalRequest } from '../common/portal-request.js';
@@ -10,6 +10,7 @@ import type { RequestContext, UserContext } from '../common/request-context.js';
 import { API_SETTINGS, type ApiSettings } from '../common/settings.js';
 import { BeforeCode, Public } from './access.js';
 import { AuthService } from './auth.service.js';
+import { MfaService, requireSession } from './mfa.service.js';
 import { MAX_PASSWORD_LENGTH } from './passwords.js';
 import { clearSessionCookie, writeSessionCookie } from './session-cookie.js';
 import { SessionService } from './session.service.js';
@@ -31,12 +32,21 @@ export class SignInBody {
   password: string;
 }
 
+/** What the one-time code form sends. */
+export class CodeBody {
+  @ApiProperty({ example: '123456' })
+  @IsString()
+  @Matches(/^\d{6}$/u, { message: 'Enter the 6 digits from your authenticator app' })
+  code: string;
+}
+
 /** Signing in and out. */
 @ApiTags('Sign-in')
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly mfa: MfaService,
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
     @Inject(API_SETTINGS) private readonly settings: ApiSettings,
@@ -53,6 +63,29 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     const token = await this.auth.signIn(context, body.email, body.password);
+    writeSessionCookie(response, this.settings, token);
+  }
+
+  /** Creates a secret for the user's authenticator app. Works only until codes are set up. */
+  @Post('mfa/setup')
+  @BeforeCode()
+  @HttpCode(200)
+  setUpCodes(@CurrentContext() context: UserContext): Promise<MfaSetup> {
+    return this.mfa.setUp(context);
+  }
+
+  /** Checks a one-time code and completes the sign-in. */
+  @Post('mfa')
+  @BeforeCode()
+  @HttpCode(204)
+  @Throttle({ default: { limit: SIGN_INS_PER_MINUTE, ttl: 60_000 } })
+  async enterCode(
+    @CurrentContext() context: UserContext,
+    @Req() request: PortalRequest,
+    @Body() { code }: CodeBody,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const token = await this.mfa.verifyCode(context, requireSession(request.sessionId), code);
     writeSessionCookie(response, this.settings, token);
   }
 
@@ -81,7 +114,7 @@ export class AuthController {
     @Req() request: PortalRequest,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    if (request.sessionId) await this.sessions.end(request.sessionId);
+    await this.sessions.end(requireSession(request.sessionId));
     await this.audit.record(context, { action: 'SIGN_OUT' });
     clearSessionCookie(response, this.settings);
   }

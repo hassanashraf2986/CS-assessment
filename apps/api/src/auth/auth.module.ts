@@ -4,6 +4,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AccessGuard } from './access.guard.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { MfaService } from './mfa.service.js';
 import { SameOriginGuard } from './same-origin.guard.js';
 import { SessionService } from './session.service.js';
 import { SignInAttempts } from './sign-in-attempts.js';
@@ -17,6 +18,7 @@ const REQUESTS_PER_MINUTE = 600;
   controllers: [AuthController],
   providers: [
     AuthService,
+    MfaService,
     SessionService,
     SignInAttempts,
     { provide: APP_GUARD, useClass: SameOriginGuard },

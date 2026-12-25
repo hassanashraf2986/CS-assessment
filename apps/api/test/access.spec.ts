@@ -11,6 +11,8 @@ const ID = '00000000-0000-4000-8000-000000000000';
 const EXPECTED: Record<string, string> = {
   'POST auth/login': 'PUBLIC',
   'GET auth/me': 'BEFORE_CODE',
+  'POST auth/mfa': 'BEFORE_CODE',
+  'POST auth/mfa/setup': 'BEFORE_CODE',
   'POST auth/logout': 'BEFORE_CODE',
   'GET alerts': 'DOCTOR,LAB_STAFF',
   'GET health': 'PUBLIC',
