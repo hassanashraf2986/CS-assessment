@@ -1,0 +1,16 @@
+{
+  "version": "1.0",
+  "description": "ASSUMPTION, NOT CLINICAL ADVICE. Values outside these limits are held because the unit is probably wrong. A clinician must approve them before real use.",
+  "limits": {
+    "GLU": { "low": 1, "high": 60 },
+    "K": { "low": 1, "high": 12 },
+    "NA": { "low": 80, "high": 200 },
+    "CREA": { "low": 10, "high": 3000 },
+    "HGB": { "low": 25, "high": 260 },
+    "WBC": { "low": 0, "high": 500 },
+    "PLT": { "low": 0, "high": 3000 },
+    "TSH": { "low": 0, "high": 500 },
+    "CRP": { "low": 0, "high": 1000 },
+    "HBA1C": { "low": 15, "high": 200 }
+  }
+}
