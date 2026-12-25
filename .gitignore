@@ -1,24 +1,29 @@
-# Nestjs specific
-/dist
-/node_modules
-/build
-/tmp
-
-# Logs
-logs
-*.log
-npm-debug.log*
-pnpm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-lerna-debug.log*
-
-# dotenv environment variable files
+# Secrets
 .env
-.env.development
-.env.test
-.env.production
+.env.*
+!.env.example
+*.pem
+*.key
 
-# temp directory
-.temp
-.tmp
+# Patient data: lab files and databases never go into Git
+Lab_Results_Assessment_Data/
+sample-data/
+*_results.csv
+*_results.json
+*.sqlite
+*.dump
+audit-export*.jsonl
+
+# Dependencies and build output
+node_modules/
+dist/
+.next/
+next-env.d.ts
+coverage/
+*.tsbuildinfo
+test-results/
+playwright-report/
+
+# Computer files
+.DS_Store
+*.log

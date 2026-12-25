@@ -1,0 +1,6 @@
+node_modules
+dist
+.next
+*.md
+package-lock.json
+config/reference_ranges.json
