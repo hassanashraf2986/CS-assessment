@@ -1,0 +1,8 @@
+title = "Lab Results Portal secret scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Local files that are never committed"
+paths = ['''(^|/)\.env$''', '''node_modules''', '''\.next''', '''(^|/)dist/''', '''package-lock\.json''']

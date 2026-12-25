@@ -1,0 +1,8 @@
+{
+  "name": "@lrp/shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Types shared by the API and the web app. Types only, so there is nothing to build.",
+  "types": "./index.d.ts",
+  "exports": { ".": { "types": "./index.d.ts" } }
+}
