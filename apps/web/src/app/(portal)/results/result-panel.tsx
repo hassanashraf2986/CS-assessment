@@ -88,7 +88,9 @@ function Background({ result }: { result: ResultDetail }) {
           {result.sourceReportId && <Detail label="Report ID">{result.sourceReportId}</Detail>}
           {conversion && (
             <>
-              <Detail label="Conversion">{conversion.rule}</Detail>
+              <Detail label="Conversion">
+                1 {original.unit} = {conversion.factor} {result.unit}
+              </Detail>
               <Detail label="Exact value">
                 {result.exactValue} {result.unit}
               </Detail>

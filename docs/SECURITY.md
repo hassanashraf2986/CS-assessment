@@ -108,7 +108,7 @@ npm run --silent audit:export > audit-export.jsonl
 
 ## Audit log
 
-Recorded: sign-in success and failure, sign-out, refused access, every file upload, every held record viewed or closed, every results list, search and result viewed, every review, and every administration command.
+Recorded: sign-in success and failure, sign-out, refused access, every file upload, every held record viewed or closed, every results list, search, patient page and result viewed, every review, and every administration command.
 
 Each entry has the user, role, action, time, record IDs and a request number. It never contains names, NHS numbers, search text or result values.
 

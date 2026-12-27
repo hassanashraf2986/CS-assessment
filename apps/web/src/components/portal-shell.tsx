@@ -31,8 +31,30 @@ const covers = ({ href, alsoCovers }: PageLink, pathname: string): boolean =>
 const ROLE_NAMES: Record<Role, string> = { DOCTOR: 'Doctor', LAB_STAFF: 'Lab Staff' };
 
 /** Tells both roles about held records that could hide a critical result. */
-function HeldRecordAlert({ role, alerts }: { role: Role; alerts: Alerts | null }) {
+function HeldRecordAlert({
+  role,
+  alerts,
+  hasFailed,
+  onRetry,
+}: {
+  role: Role;
+  alerts: Alerts | null;
+  hasFailed: boolean;
+  onRetry: () => void;
+}) {
   const isOnReviewList = usePathname().startsWith('/held-records');
+  if (hasFailed) {
+    // Showing nothing would look the same as "nothing is urgent".
+    return (
+      <div className="mb-6">
+        <Notice look="warning" title="We could not check for urgent results">
+          <Button look="quiet" className="px-0" onClick={onRetry}>
+            Check again
+          </Button>
+        </Notice>
+      </div>
+    );
+  }
   const count = alerts?.heldMayBeCritical ?? 0;
   if (count === 0) return null;
   const title = `${countOf(count, 'held record')} may be critical`;
@@ -62,7 +84,7 @@ function HeldRecordAlert({ role, alerts }: { role: Role; alerts: Alerts | null }
 /** The header, navigation and alerts around every page. */
 function Frame({ user, children }: { user: CurrentUser; children: ReactNode }) {
   const pathname = usePathname();
-  const { data: alerts, reload: reloadAlerts } = useApi<Alerts>('/alerts');
+  const { data: alerts, error: alertsError, reload: reloadAlerts } = useApi<Alerts>('/alerts');
   const [isSigningOut, setSigningOut] = useState(false);
   const pages = PAGES.filter((page) => page.role === user.role);
   const belongsToOtherRole = PAGES.some(
@@ -119,7 +141,12 @@ function Frame({ user, children }: { user: CurrentUser; children: ReactNode }) {
           </EmptyState>
         ) : (
           <>
-            <HeldRecordAlert role={user.role} alerts={alerts} />
+            <HeldRecordAlert
+              role={user.role}
+              alerts={alerts}
+              hasFailed={alertsError !== null}
+              onRetry={reloadAlerts}
+            />
             {children}
           </>
         )}

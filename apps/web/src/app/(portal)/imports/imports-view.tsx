@@ -6,8 +6,28 @@ import { useSession } from '@/components/session';
 import { EmptyState, ErrorNotice, Loading, Pager } from '@/components/ui';
 import { formatDateTime, LAB_NAMES } from '@/lib/format';
 import { useApi } from '@/lib/use-api';
+import { addedNothing } from './added-nothing';
 import { ImportPanel } from './import-panel';
 import { UploadBox } from './upload-box';
+
+/** What came of one file, in a few words. */
+function Outcome({ item }: { item: ImportSummary }) {
+  if (item.status === 'REJECTED') {
+    return <span className="font-medium text-critical">Not accepted</span>;
+  }
+  if (addedNothing(item)) {
+    return <span className="text-muted">Already uploaded, nothing added</span>;
+  }
+  return (
+    <span className="tabular-nums">
+      {item.totalRows} received: {item.importedRows} imported,{' '}
+      <span className={item.heldRows > 0 ? 'font-semibold text-abnormal' : ''}>
+        {item.heldRows} held
+      </span>
+      , {item.duplicateRows} duplicate
+    </span>
+  );
+}
 
 /** One uploaded file in the history. */
 function ImportRow({ item, onOpen }: { item: ImportSummary; onOpen: () => void }) {
@@ -28,17 +48,7 @@ function ImportRow({ item, onOpen }: { item: ImportSummary; onOpen: () => void }
           {formatDateTime(item.uploadedAt)}
           <span className="block">{item.uploadedBy}</span>
         </span>
-        {item.status === 'REJECTED' ? (
-          <span className="font-medium text-critical">Not accepted</span>
-        ) : (
-          <span className="tabular-nums">
-            {item.totalRows} received: {item.importedRows} imported,{' '}
-            <span className={item.heldRows > 0 ? 'font-semibold text-abnormal' : ''}>
-              {item.heldRows} held
-            </span>
-            , {item.duplicateRows} duplicate
-          </span>
-        )}
+        <Outcome item={item} />
       </button>
     </li>
   );

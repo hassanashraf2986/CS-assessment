@@ -114,6 +114,7 @@ Extra spaces and letter case are ignored. Any other name goes to the review list
 | HbA1c | mmol/mol | `mmol/mol` | None | |
 
 - Both forms of the micro sign (µ and μ) and plain `u` are treated as the same letter.
+- The glucose figure comes from its molar mass, 180.156 g/mol. Some people divide by 18 instead, which is slightly less exact. For whole numbers, only two values get a different flag: 72 mg/dL (abnormal here, normal if divided) and 450 mg/dL (abnormal here, critical if divided). No sample result is affected. A clinician should confirm which one to use.
 - Any unit not listed for that test goes to the review list, including HbA1c in %, which needs a different formula approved by the clinic first.
 
 ## Flags

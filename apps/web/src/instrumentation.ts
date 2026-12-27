@@ -12,10 +12,12 @@ import type { Socket } from 'node:net';
  * TRUST_PROXY=true, because every connection comes from the load balancer.
  */
 export async function register(): Promise<void> {
-  if (process.env.NEXT_RUNTIME !== 'nodejs' || process.env.TRUST_PROXY === 'true') return;
-  const { subscribe } = await import('node:diagnostics_channel');
-  subscribe('http.server.request.start', (message) => {
-    const { request, socket } = message as { request: IncomingMessage; socket: Socket };
-    request.headers['x-forwarded-for'] = socket.remoteAddress ?? '';
-  });
+  // Written this way round so that Next.js leaves the Node.js code out of its other build.
+  if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.TRUST_PROXY !== 'true') {
+    const { subscribe } = await import('node:diagnostics_channel');
+    subscribe('http.server.request.start', (message) => {
+      const { request, socket } = message as { request: IncomingMessage; socket: Socket };
+      request.headers['x-forwarded-for'] = socket.remoteAddress ?? '';
+    });
+  }
 }

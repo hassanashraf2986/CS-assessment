@@ -30,6 +30,13 @@ export interface UploadedFileInfo {
   uploadedBy: string;
 }
 
+/** An earlier upload of the same records. */
+export interface EarlierUpload {
+  id: string;
+  uploadedAt: Date;
+  uploadedBy: string;
+}
+
 /** Any fixed number works, as long as nothing else uses the same one. */
 const IMPORT_LOCK = 7_241_001;
 
@@ -63,6 +70,31 @@ export class ImportStore {
    */
   async waitForTurn(manager: EntityManager): Promise<void> {
     await manager.query('SELECT pg_advisory_xact_lock($1)', [IMPORT_LOCK]);
+  }
+
+  /**
+   * Looks for an earlier import with exactly the same records and values. The file's name, the
+   * order of its records and how it was saved play no part.
+   *
+   * @param manager - The import's transaction, after waiting for its turn.
+   * @param file - The file being imported.
+   * @returns The first import of these records, or null if there is none.
+   */
+  async findSameRecords(manager: EntityManager, file: ParsedFile): Promise<EarlierUpload | null> {
+    const { lab } = file.profile;
+    const hashes = file.records.map((record) => Buffer.from(hashContent(lab, record), 'hex'));
+    const [earlier] = await manager.query<EarlierUpload[]>(
+      // Looking for the first record keeps this fast, because only a few imports can contain it.
+      `SELECT i.id, i.uploaded_at AS "uploadedAt", u.display_name AS "uploadedBy"
+         FROM imports i JOIN users u ON u.id = i.uploaded_by
+        WHERE i.id IN (SELECT import_id FROM import_rows WHERE content_hash = $1)
+          AND (SELECT array_agg(r.content_hash ORDER BY r.content_hash)
+                 FROM import_rows r WHERE r.import_id = i.id)
+            = (SELECT array_agg(h ORDER BY h) FROM unnest($2::bytea[]) AS h)
+        ORDER BY i.uploaded_at LIMIT 1`,
+      [hashes[0], hashes],
+    );
+    return earlier ?? null;
   }
 
   /**

@@ -20,6 +20,8 @@
 | Looking at every page with made-up patients | Held records showed the lab's fields in the wrong order, the problem field was not marked, and the review button came before the patient's details |
 | A browser test of both roles, with an accessibility check | After closing a result, the keyboard lost its place in the list. An idle sign-out left the page without ending the session on the server first |
 | Starting everything in Docker | The API could not start, because Docker can't pass secrets to a container with a read-only disk |
+| A final review of all the code, trying unusual values and a large database | A value such as `7.0*` was held without the "may be critical" mark. A lab's `HH` (critical) flag was treated like `H`. A failed check for urgent results showed nothing. One database index was never used |
+| Uploading a file again after closing one of its records | The closed records came back as new, because the first test only repeated a file with nothing closed. The same records are now refused |
 
 ## What to be careful about
 

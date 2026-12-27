@@ -61,19 +61,81 @@ it('saves results, held records and duplicates, and records it in the audit log'
   expect(entry).toEqual({ action: 'FILE_IMPORTED', details: { lab: 'LAB_A', records: 3 } });
 });
 
-it('treats a second upload of the same file as duplicates only', async () => {
+const countImports = async (): Promise<number> => {
+  const [row] = await portal.owner.query<{ count: number }[]>(
+    'SELECT count(*)::int AS count FROM imports',
+  );
+  return row?.count ?? 0;
+};
+
+it('refuses records that were uploaded before, even in a renamed file', async () => {
   const file = labAFile(labARow({ id: 'R-1' }), labARow({ id: 'R-2', nhs: '' }));
-  expect(totals(await upload(file))).toEqual([1, 1, 0]);
-  expect(totals(await upload(file))).toEqual([0, 0, 2]);
+  const first = await upload(file, 'monday.csv');
+  expect(totals(first)).toEqual([1, 1, 0]);
+  const before = await countImports();
+
+  await expect(upload(file, 'tuesday.csv')).rejects.toThrow(
+    /^tuesday\.csv has the same records as the file uploaded on .+ by .+\. Nothing was added\.$/u,
+  );
+  expect(await countImports()).toBe(before);
+  const attempts = await portal.owner.query<unknown[]>(
+    "SELECT entity_ids FROM audit_events WHERE action = 'FILE_REPEATED' AND $1 = ANY(entity_ids)",
+    [first.id],
+  );
+  expect(attempts).toHaveLength(1);
 });
 
-it('gives the same answer when two people upload the same file at the same moment', async () => {
-  const file = labAFile(labARow({ id: 'P-1', nhs: NHS.kim, name: 'Kim Test' }));
-  const both = await Promise.all([upload(file), upload(file)]);
-  expect(both.map(totals).sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0))).toEqual([
-    [0, 0, 1],
-    [1, 0, 0],
+it('compares the records and values, not how the file was saved', async () => {
+  const rows = [labARow({ id: 'V-1', value: '4.2' }), labARow({ id: 'V-2', value: '4.4' })];
+  const file = labAFile(...rows);
+  await upload(file);
+  const windowsLines = Buffer.from(file.toString().replace(/\r?\n/gu, '\r\n') + '\r\n');
+  expect(windowsLines.equals(file)).toBe(false);
+  await expect(upload(windowsLines)).rejects.toThrow('has the same records');
+  await expect(upload(labAFile(...rows.toReversed()))).rejects.toThrow('has the same records');
+
+  // One changed value makes it a different file, so it is checked and the change is held.
+  const changed = labAFile(
+    labARow({ id: 'V-1', value: '4.3' }),
+    labARow({ id: 'V-2', value: '4.4' }),
+  );
+  expect(totals(await upload(changed))).toEqual([0, 1, 1]);
+});
+
+it('does not bring back closed records when the same file is uploaded again', async () => {
+  const file = labAFile(labARow({ id: 'C-1', value: '4.2' }), labARow({ id: 'C-1', value: '7.2' }));
+  const { id } = await upload(file);
+  await portal.owner.query(
+    `UPDATE held_records SET closed_at = now(), closed_by = $1, close_note = 'Lab will resend'
+      WHERE import_row_id IN (SELECT id FROM import_rows WHERE import_id = $2)`,
+    [context.user.id, id],
+  );
+  await expect(upload(file)).rejects.toThrow('Nothing was added.');
+  const held = await portal.owner.query<unknown[]>(
+    `SELECT 1 FROM held_records h JOIN import_rows r ON r.id = h.import_row_id
+      WHERE r.source_result_id = 'C-1'`,
+  );
+  expect(held).toHaveLength(2);
+});
+
+it('treats records that arrived in another file as duplicates', async () => {
+  const row = labARow({ id: 'W-1' });
+  await upload(labAFile(row));
+  expect(totals(await upload(labAFile(row, labARow({ id: 'W-2', value: '4.1' }))))).toEqual([
+    1, 0, 1,
   ]);
+});
+
+it('reads a rejected file again, because nothing was imported from it', async () => {
+  const file = Buffer.from('still,not,a,lab,file\n1,2,3,4,5\n');
+  await upload(file);
+  expect(await upload(file)).toMatchObject({ status: 'REJECTED' });
+});
+
+it('imports a file once when two people upload it at the same moment', async () => {
+  const file = labAFile(labARow({ id: 'P-1', nhs: NHS.kim, name: 'Kim Test' }));
+  const both = await Promise.allSettled([upload(file), upload(file)]);
+  expect(both.map((attempt) => attempt.status).sort()).toEqual(['fulfilled', 'rejected']);
 });
 
 it('marks an imported result as disputed when the lab sends a different value', async () => {
@@ -86,20 +148,20 @@ it('marks an imported result as disputed when the lab sends a different value', 
   expect(result?.disputed_at).toBeInstanceOf(Date);
 });
 
-it('checks a held record again if the lab resends it after staff have closed it', async () => {
+it('checks a held record again if the lab resends it in a new file after staff have closed it', async () => {
   const conflict = labAFile(
     labARow({ id: 'X-1', value: '4.2' }),
     labARow({ id: 'X-1', value: '7.2' }),
   );
-  const confirmed = labAFile(labARow({ id: 'X-1', value: '7.2' }));
+  const confirmed = labARow({ id: 'X-1', value: '7.2' });
   await upload(conflict);
-  expect(totals(await upload(confirmed))).toEqual([0, 0, 1]);
+  expect(totals(await upload(labAFile(confirmed, labARow({ id: 'X-2' }))))).toEqual([1, 0, 1]);
 
   await portal.owner.query(
     `UPDATE held_records SET closed_at = now(), closed_by = $1, close_note = 'Lab will resend'`,
     [context.user.id],
   );
-  expect(totals(await upload(confirmed))).toEqual([1, 0, 0]);
+  expect(totals(await upload(labAFile(confirmed)))).toEqual([1, 0, 0]);
 });
 
 it('records a rejected file and why', async () => {

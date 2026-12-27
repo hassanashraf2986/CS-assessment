@@ -13,6 +13,7 @@ export type AuditAction =
   | 'ACCESS'
   | 'FILE_IMPORTED'
   | 'FILE_REJECTED'
+  | 'FILE_REPEATED'
   | 'IMPORT_VIEWED'
   | 'HELD_LIST_VIEWED'
   | 'HELD_RECORD_VIEWED'

@@ -18,7 +18,7 @@ Open <http://localhost:3000>. The first start takes several minutes. `npm stop` 
 | Lab Staff | `lab@demo.example` | `copper-window-maple-17` |
 | Doctor | `doctor@demo.example` | `paper-lantern-river-42` |
 
-As Lab Staff, upload the lab files in the order A, B, C. Then sign in as the Doctor. **Tests:** `npm install`, `npm test`, and `npm run test:browser` (needs Google Chrome).
+As Lab Staff, upload the lab files in the order A, B, C. The same records can't be uploaded twice. Then sign in as the Doctor. **Tests:** `npm install`, `npm test`, and `npm run test:browser` (needs Google Chrome).
 
 ## Problems found in the data
 
@@ -46,6 +46,7 @@ A-1022 and one A-1012 row **may be critical**, so both roles see an alert until 
 - A value exactly on a critical limit is critical. Flags use exact values, before rounding.
 - Labs B and C don't say if glucose patients were fasting. The fasting range is used, with a note.
 - Staff can't edit clinical values. The lab sends a corrected file.
+- Glucose in mg/dL is multiplied by 0.0555074, not divided by 18. For whole numbers, only 72 and 450 mg/dL get a different flag. A clinician should confirm this.
 - The limits for "impossible" values are mine. **A clinician must approve them.**
 - The lab files are treated as real patient data, so they are not in Git.
 

@@ -8,7 +8,7 @@
 2. **Never guess.** No nearest matches, filled-in blanks or edited values.
 3. **Show every reason.** A record with three problems lists all three.
 4. **Hold the record, not the file.** One bad row doesn't delay the others.
-5. **Raise urgent ones first.** If the number as written would be critical, the record goes to the top of the review list and doctors see an alert.
+5. **Raise urgent ones first.** If the number as written would be critical, the record goes to the top of the review list and doctors see an alert. This includes values we can't import, such as `7.0*` or `7,0`.
 
 ## Outcomes
 
@@ -127,6 +127,8 @@ A genuine extreme value is held, not hidden. It's marked as possibly critical an
 | Code | Problem | Outcome | In sample |
 |---|---|---|---|
 | None needed | Same record sent again, in this file or a later one | Duplicate | A-1011, C7017 |
+| None needed | Record that staff have closed, sent again in a different file | Checked again from the start, because the lab may be confirming it | - |
+| None needed | File with exactly the same records and values as an earlier one, even if renamed or saved again | Refused with "These lab tests were already uploaded", the date and who uploaded them. Nothing is added. The attempt goes in the audit log | - |
 | `RESULT_CONFLICT` | Same ID twice in one file with different content. We can't tell which is right | Hold both | A-1012 (two rows) |
 | `RESULT_CHANGED` | An imported ID arrives later with different content | Hold, and mark the existing result as disputed | - |
 | `CONFLICT_OPEN` | Another record arrives for an ID that already has an open conflict | Hold until staff close it | - |
@@ -136,7 +138,7 @@ A genuine extreme value is held, not hidden. It's marked as possibly critical an
 
 | Code | When it appears | In sample |
 |---|---|---|
-| `NOTE_LAB_FLAG_DIFFERS` | The lab says normal and we don't, or the reverse | B003, B006 |
+| `NOTE_LAB_FLAG_DIFFERS` | The lab's flag and ours disagree: normal or not, high or low, or the lab says critical (`HH`, `LL`) and we don't | B003, B006 |
 | `NOTE_FASTING_NOT_STATED` | Glucose from Lab B or C, judged against the fasting range | B004, B016, C7002, C7003, C7014 |
 | `NOTE_IDENTITY_DISPUTED` | Another record for this patient has different details | After B013 arrives |
 
@@ -145,7 +147,7 @@ A genuine extreme value is held, not hidden. It's marked as possibly critical an
 | Problem | What happens |
 |---|---|
 | Failure halfway through an import | Nothing is saved. The user is asked to try again |
-| Two people upload the same file together | One is processed first; the second reports duplicates |
+| Two people upload the same file together | It is imported once. The second person is told it was already uploaded |
 | Two doctors review the same result | The first is kept. The second sees who reviewed it and when |
 | Reference ranges missing or invalid | The portal refuses to start |
 | Reference ranges change | New imports use the new version. Old flags keep theirs |
@@ -156,4 +158,8 @@ A genuine extreme value is held, not hidden. It's marked as possibly critical an
 
 Staff see the original record beside plain reasons, for example: *"The collection date 31/11/2026 does not exist. Ask Lab A for the correct date."* They contact the lab, then close the record with a note. The corrected result arrives in a new file and goes through every check again.
 
-**Known limit:** if a result was already imported, a later correction with the same ID is held and the doctor sees a warning, but it can't replace the first value yet. The lab must send it under a new ID. Replacing results safely needs rules from the clinic about who approves it.
+**Known limits**
+
+- A record closed by mistake can't be opened again, and uploading the same file won't bring it back. The lab must send that record in a new file.
+- If a record's columns don't line up, or it isn't clear which test was done, the portal can't tell how urgent it is. It's held without the "may be critical" mark, so staff should check these soon.
+- If a result was already imported, a later correction with the same ID is held and the doctor sees a warning, but it can't replace the first value yet. The lab must send it under a new ID. Replacing results safely needs rules from the clinic about who approves it.

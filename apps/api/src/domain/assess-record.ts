@@ -7,7 +7,7 @@ import { checkNhsNumber } from './nhs-number.js';
 import type { LabProfile, SourceRecord, SourceValues } from './parsers/source-record.js';
 import type { NoteCode, Problem, ReasonCode } from './reason-codes.js';
 import { looksDamaged, tidy, toLookupKey } from './text.js';
-import { readValue, type ValueReading } from './values.js';
+import { guessNumbers, readValue, type ValueReading } from './values.js';
 
 /** What a record is judged against. */
 export interface AssessmentContext {
@@ -242,19 +242,43 @@ function checkNumber(
   return flags[0] ?? null;
 }
 
+/**
+ * Decides whether a record could be critical, so that urgent ones come first on the review list.
+ * The number is read as written, even if its unit is unusable or the value itself was refused.
+ */
+function couldBeCritical(
+  reading: ValueReading,
+  values: SourceValues,
+  unit: AcceptedUnit | null,
+  test: TestDefinition | null,
+): boolean {
+  if (!test) return false;
+  const comparator = reading.ok ? reading.comparator : null;
+  const numbers = reading.ok ? [reading.number] : guessNumbers(values.value);
+  return numbers
+    .flatMap((number) => possibleFlags(comparator, number.times(unit?.factor ?? 1), test.range))
+    .some((flag) => flag.level === 'CRITICAL');
+}
+
 /** Reports whether the lab's own flag tells a different story from ours. */
 function labFlagDiffers(labFlag: string | null, flag: Flag): boolean {
+  const isCritical = flag.level === 'CRITICAL';
   switch (tidy(labFlag ?? '').toUpperCase()) {
+    case '':
+      return false;
     case 'N':
       return flag.level !== 'NORMAL';
     case 'H':
-    case 'HH':
       return flag.direction !== 'HIGH';
     case 'L':
-    case 'LL':
       return flag.direction !== 'LOW';
+    case 'HH':
+      return flag.direction !== 'HIGH' || !isCritical;
+    case 'LL':
+      return flag.direction !== 'LOW' || !isCritical;
     default:
-      return false;
+      // We do not know this flag, but labs only mark results that are not normal.
+      return flag.level === 'NORMAL';
   }
 }
 
@@ -332,15 +356,8 @@ export function assessRecord(record: SourceRecord, context: AssessmentContext): 
   const reading = readValue(values.value, context.profile.thousandsCommas);
   if (!reading.ok) problems.add(reading.code, 'value', reading.message);
 
-  // With no usable unit, the number is still read as written to decide how urgent it is.
-  const converted = reading.ok ? reading.number.times(unit?.factor ?? 1) : null;
-  const mayBeCritical =
-    !!test &&
-    reading.ok &&
-    !!converted &&
-    possibleFlags(reading.comparator, converted, test.range).some(
-      (possible) => possible.level === 'CRITICAL',
-    );
+  const mayBeCritical = couldBeCritical(reading, values, unit, test);
+  const converted = reading.ok && unit ? reading.number.times(unit.factor) : null;
   const flag =
     test && unit && reading.ok && converted
       ? checkNumber(reading, converted, test, values, problems)

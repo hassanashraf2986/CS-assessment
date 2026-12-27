@@ -1,6 +1,6 @@
 # Database design
 
-**Why this document exists:** it explains what is stored, how it connects, and which safety rules the database enforces itself. The full SQL is in [0001_initial_schema.sql](../apps/api/migrations/0001_initial_schema.sql).
+**Why this document exists:** it explains what is stored, how it connects, and which safety rules the database enforces itself. The full SQL is in [0001_initial_schema.sql](../apps/api/migrations/0001_initial_schema.sql), and later changes are in the same folder.
 
 ## Tables
 
@@ -53,6 +53,7 @@ erDiagram
 - **Random IDs:** record addresses can't be guessed by counting.
 - **Dates and times are separate:** Labs A and C send only a date, so we don't invent a time.
 - **Reviews have their own table:** results stay unchanged after import.
+- **No index for the patient search:** it looks for any part of a name, which an ordinary index can't help with. With 50,000 made-up patients it took about 5 milliseconds without one.
 - **Some values are stored twice on purpose:** the original and converted values sit side by side so a doctor can check the conversion.
 
 ## Changes, deletion and backup

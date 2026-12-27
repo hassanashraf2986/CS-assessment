@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
 import type { ImportDetail, ImportRowSummary, ImportSummary, Page } from '@lrp/shared';
 import type { EntityManager } from 'typeorm';
@@ -27,6 +27,12 @@ const SUMMARY_QUERY = `
          u.display_name AS "uploadedBy", i.uploaded_at AS "uploadedAt"
     FROM imports i JOIN users u ON u.id = i.uploaded_by`;
 
+const ukTime = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Europe/London',
+});
+
 /** Removes folders and invisible characters from a file name. */
 function cleanFileName(name: string): string {
   const cleaned = (name.split(/[\\/]/u).at(-1) ?? '').replace(/\p{C}/gu, '').trim();
@@ -45,11 +51,13 @@ export class ImportsService {
 
   /**
    * Imports one file. Every record is saved with its outcome, or nothing is saved at all.
-   * A file that cannot be read safely is recorded as rejected.
+   * A file that cannot be read safely is recorded as rejected. A file with exactly the
+   * same records as an earlier one is refused, so that records staff have closed cannot come back.
    *
    * @param context - The member of staff uploading the file.
    * @param file - The file's name and bytes.
    * @returns The totals, or why the file was rejected.
+   * @throws ConflictException if exactly the same records were imported before.
    */
   async importFile(context: UserContext, file: ReceivedFile): Promise<ImportSummary> {
     const upload: UploadedFileInfo = {
@@ -61,7 +69,7 @@ export class ImportsService {
     };
     const parsed = parseLabFile(file.content);
 
-    await this.database.transaction(async (manager) => {
+    const earlier = await this.database.transaction(async (manager) => {
       const about = { entityType: 'import' as const, entityIds: [upload.id] };
       if (!parsed.ok) {
         await manager.insert(ImportEntity, {
@@ -73,16 +81,30 @@ export class ImportsService {
         });
         const details = { reason: parsed.code };
         await this.audit.record(context, { action: 'FILE_REJECTED', ...about, details }, manager);
-        return;
+        return null;
       }
 
       await this.store.waitForTurn(manager);
+      const sameRecords = await this.store.findSameRecords(manager, parsed);
+      if (sameRecords) {
+        const first = { entityType: 'import' as const, entityIds: [sameRecords.id] };
+        await this.audit.record(context, { action: 'FILE_REPEATED', ...first }, manager);
+        return sameRecords;
+      }
       const existing = await this.store.loadExisting(manager, parsed);
       const plan = planImport(parsed, existing, this.clinical.config, new Date());
       await this.store.savePlan(manager, upload, plan);
       const details = { lab: plan.lab, records: plan.rows.length };
       await this.audit.record(context, { action: 'FILE_IMPORTED', ...about, details }, manager);
+      return null;
     });
+    if (earlier) {
+      // Thrown here and not inside the transaction, which would undo the audit entry.
+      throw new ConflictException(
+        `${upload.fileName} has the same records as the file uploaded on ` +
+          `${ukTime.format(earlier.uploadedAt)} by ${earlier.uploadedBy}. Nothing was added.`,
+      );
+    }
     return this.findSummary(upload.id);
   }
 

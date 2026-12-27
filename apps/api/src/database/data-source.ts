@@ -2,6 +2,7 @@ import pg from 'pg';
 import type { DataSourceOptions } from 'typeorm';
 import { ENTITIES } from './entities.js';
 import { InitialSchema1766620800000 } from './migrations/1766620800000-initial-schema.js';
+import { DropUnusedIndex1798329600000 } from './migrations/1798329600000-drop-unused-index.js';
 
 /** Database user that owns the tables. Used only by setup and administration commands. */
 export const OWNER_ROLE = 'lrp_owner';
@@ -41,7 +42,7 @@ export function buildDataSourceOptions(details: ConnectionDetails): DataSourceOp
     username: details.username,
     password: details.password,
     entities: ENTITIES,
-    migrations: [InitialSchema1766620800000],
+    migrations: [InitialSchema1766620800000, DropUnusedIndex1798329600000],
     synchronize: false,
     migrationsRun: false,
     logging: false,

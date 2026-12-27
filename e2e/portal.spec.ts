@@ -72,14 +72,18 @@ test('Lab Staff upload a file, see every outcome, and close a held record', asyn
   await expectAccessible(page);
 
   await upload(page, 'monday.csv', file);
-  await expect(page.getByText('0 imported, 0 held, 6 already received.')).toBeVisible();
+  await expect(page.getByText('These lab tests were already uploaded')).toBeVisible();
+  await expect(
+    page.getByText(
+      /^monday\.csv has the same records as the file uploaded on .+ by Demo Lab Staff\./,
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /^monday\.csv/ })).toHaveCount(1);
+  await expectAccessible(page);
   await upload(page, 'holiday.csv', Buffer.from('some,other,file\n1,2,3\n'));
   await expect(page.getByText('holiday.csv was not accepted')).toBeVisible();
 
-  await page
-    .getByRole('button', { name: /^monday\.csv/ })
-    .last()
-    .click();
+  await page.getByRole('button', { name: /^monday\.csv/ }).click();
   const panel = page.getByRole('dialog');
   await expect(panel.getByRole('row')).toHaveCount(7);
   await expectAccessible(page);
@@ -100,6 +104,13 @@ test('Lab Staff upload a file, see every outcome, and close a held record', asyn
   await page.keyboard.press('Escape');
   await expect(rows).toHaveCount(1);
   await expect(page.getByText('may be critical')).toBeHidden();
+
+  // The same file must not bring back the record that was just closed.
+  await page.getByRole('link', { name: 'Upload files' }).click();
+  await upload(page, 'monday.csv', file);
+  await expect(page.getByText('These lab tests were already uploaded')).toBeVisible();
+  await page.getByRole('link', { name: 'Review list', exact: true }).click();
+  await expect(rows).toHaveCount(1);
 });
 
 test('a doctor finds, checks and reviews a critical result', async ({ page }) => {
@@ -128,6 +139,18 @@ test('a doctor finds, checks and reviews a critical result', async ({ page }) =>
   await page.keyboard.press('Escape');
   await expect(row).toBeFocused();
   await expect(rows.first()).toContainText('Reviewed by Dr Demo Doctor');
+  await expect(page.getByText('Every critical result has been reviewed')).toBeVisible();
+});
+
+test('a failed check for urgent results is shown, not hidden', async ({ page }) => {
+  const alerts = '**/api/alerts';
+  await page.route(alerts, (route) => route.abort());
+  await signIn(page, USERS.doctor);
+  await expect(page.getByText('We could not check for urgent results')).toBeVisible();
+  await expectAccessible(page);
+  await page.unroute(alerts);
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await expect(page.getByText('We could not check for urgent results')).toBeHidden();
   await expect(page.getByText('Every critical result has been reviewed')).toBeVisible();
 });
 

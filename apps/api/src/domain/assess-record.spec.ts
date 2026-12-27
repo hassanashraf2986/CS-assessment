@@ -104,6 +104,26 @@ describe('records that are safe', () => {
     expect(result?.notes).toEqual(['NOTE_LAB_FLAG_DIFFERS']);
   });
 
+  it.each([
+    [5.9, 'HH', 'the lab says critical and we say abnormal'],
+    [2.9, 'LL', 'the lab says critical and we say abnormal'],
+    [5.9, 'L', 'the direction is different'],
+    [4.2, 'A', 'the flag is one we do not know, and we say normal'],
+  ])('notes when %s is marked %s, because %s', (value, labFlag) => {
+    const { result } = assess(labBFile(labBReport({ value, labFlag })));
+    expect(result?.notes).toEqual(['NOTE_LAB_FLAG_DIFFERS']);
+  });
+
+  it.each([
+    [5.9, 'H'],
+    [6.8, 'HH'],
+    [2.1, 'LL'],
+    [6.8, 'A'],
+    [4.2, null],
+  ])('adds no note when %s is marked %s', (value, labFlag) => {
+    expect(assess(labBFile(labBReport({ value, labFlag }))).result?.notes).toEqual([]);
+  });
+
   it('notes a sample more than a year old', () => {
     const { result } = assess(labAFile(labARow({ collected: '01/12/2025' })));
     expect(result?.notes).toEqual(['NOTE_OLD_RESULT']);
@@ -164,5 +184,21 @@ describe('records that are held', () => {
     expect(assess(a({ unit: '', value: '7.2' })).mayBeCritical).toBe(true);
     expect(assess(a({ value: '<5.0' })).mayBeCritical).toBe(true);
     expect(assess(a({ nhs: '', value: '4.4' })).mayBeCritical).toBe(false);
+  });
+
+  it.each([
+    ['7.0*', true],
+    ['7.0 H', true],
+    ['7,0', true],
+    ['7.1 mmol/L', true],
+    ['7.1 (PENDING)', true],
+    ['.5', true],
+    ['4.4*', false],
+    ['4,4', false],
+    ['-7.0', false],
+    ['See note 7', false],
+  ])('decides if "%s" is urgent, although it cannot be imported: %s', (value, urgent) => {
+    const { mayBeCritical, result } = assess(b({ value }));
+    expect({ mayBeCritical, result }).toEqual({ mayBeCritical: urgent, result: null });
   });
 });

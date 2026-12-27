@@ -6,10 +6,13 @@ import type { ImportSummary } from '@lrp/shared';
 import { Button, Notice } from '@/components/ui';
 import { ApiError, callApi } from '@/lib/api';
 import { countOf, LAB_NAMES } from '@/lib/format';
+import { addedNothing } from './added-nothing';
 
 /** What happened to one chosen file. */
 type Outcome = { fileName: string } & (
-  { kind: 'DONE'; summary: ImportSummary } | { kind: 'FAILED'; message: string }
+  | { kind: 'DONE'; summary: ImportSummary }
+  | { kind: 'REPEATED'; message: string }
+  | { kind: 'FAILED'; message: string }
 );
 
 /** Shows the totals for one file. */
@@ -21,11 +24,25 @@ function OutcomeNotice({ outcome }: { outcome: Outcome }) {
       </Notice>
     );
   }
+  if (outcome.kind === 'REPEATED') {
+    return (
+      <Notice look="warning" title="These lab tests were already uploaded">
+        <p>{outcome.message}</p>
+      </Notice>
+    );
+  }
   const { summary } = outcome;
   if (summary.status === 'REJECTED') {
     return (
       <Notice look="critical" title={`${summary.fileName} was not accepted`}>
         <p>{summary.rejectMessage} Nothing was imported from it.</p>
+      </Notice>
+    );
+  }
+  if (addedNothing(summary)) {
+    return (
+      <Notice look="info" title="These lab tests were already uploaded">
+        <p>Every record in {summary.fileName} arrived earlier in other files. Nothing was added.</p>
       </Notice>
     );
   }
@@ -69,7 +86,8 @@ export function UploadBox({ onUploaded }: { onUploaded: () => void }) {
       } catch (caught) {
         const { status, message } = caught as ApiError;
         const text = status === 413 ? 'The file is larger than 5 MB.' : message;
-        outcome = { kind: 'FAILED', fileName: file.name, message: text };
+        const kind = status === 409 ? 'REPEATED' : 'FAILED';
+        outcome = { kind, fileName: file.name, message: text };
       }
       setOutcomes((earlier) => [...earlier, outcome]);
     }

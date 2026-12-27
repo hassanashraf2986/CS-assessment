@@ -15,6 +15,8 @@ const WITH_THOUSANDS_COMMAS = /^(?:<=|>=|<|>|≤|≥)?\s?-?\d{1,3}(?:,\d{3})+(?:
 const UNCLEAR_NUMBER = /^[<>≤≥=\s+-]*[\d.,]+(?:e[+-]?\d+)?$/iu;
 const UNUSABLE_SAMPLE =
   /H(?:A?E)MOLY[SZ]|CLOTT|INSUFFICIENT|LIPAEMIC|LIPEMIC|CONTAMINAT|UNSUITABLE|LEAK|QNS|NOT TESTED/u;
+const NUMBER_AT_START = /^[^\p{L}\d.,-]*(\d{1,12}(?:[.,]\d{1,10})?|[.,]\d{1,10})/u;
+const ONE_THOUSANDS_COMMA = /^\d{1,3},\d{3}$/u;
 const NOT_FINAL = /PENDING|TO FOLLOW|IN PROGRESS|AWAIT|\bTBC\b/u;
 
 /**
@@ -68,4 +70,19 @@ export function readValue(text: string | null, allowThousandsComma: boolean): Va
 
   const comparator = (match[1]?.replace('≤', '<=').replace('≥', '>=') ?? null) as Comparator | null;
   return { ok: true, comparator, number: new Decimal(match[3]) };
+}
+
+/**
+ * Finds the number at the start of a value that was refused, such as the 7.0 in "7.0*" or "7,0".
+ * Use it only to decide how urgent a held record is. It is a guess, so it is never a result.
+ *
+ * @param text - The value exactly as the lab sent it.
+ * @returns Each way to read the number. Empty if the text does not start with one.
+ */
+export function guessNumbers(text: string | null): Decimal[] {
+  const written = NUMBER_AT_START.exec(tidy(text ?? ''))?.[1];
+  if (!written) return [];
+  const readings = [written.replace(',', '.')];
+  if (ONE_THOUSANDS_COMMA.test(written)) readings.push(written.replace(',', ''));
+  return readings.map((reading) => new Decimal(reading));
 }

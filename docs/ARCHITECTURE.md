@@ -38,7 +38,7 @@ flowchart LR
 ## Folder structure
 
 ```text
-cloudserge-assessment/
+CS-assessment/
 ├── README.md                 How to run it, data problems, assumptions
 ├── AI_USAGE.md               Which AI tools were used and how they were checked
 ├── PLAN.md                   This build, step by step
@@ -59,7 +59,9 @@ cloudserge-assessment/
 │   │       ├── imports/
 │   │       ├── held-records/
 │   │       ├── results/
+│   │       ├── alerts/       Counts of urgent records, and the health check
 │   │       ├── audit/
+│   │       ├── clinical/     Loads the settings in config/
 │   │       ├── database/     Connection, tables as classes, migrations
 │   │       ├── cli/          Setup and administration commands
 │   │       └── common/       Errors, logging, settings
@@ -76,7 +78,9 @@ The `domain/` folder is the heart of the portal. It contains plain functions tha
 flowchart TD
   U[File uploaded] --> C{Safe, readable and<br/>a known lab layout?}
   C -->|No| R[File rejected<br/>reason recorded]
-  C -->|Yes| S[Each record saved exactly as sent]
+  C -->|Yes| D{Exactly the same records<br/>uploaded before?}
+  D -->|Yes| Q[File refused<br/>attempt recorded]
+  D -->|No| S[Each record saved exactly as sent]
   S --> N[Converted to the single format]
   N --> V{Passes every check?}
   V -->|Same record seen before| X[Marked duplicate]
@@ -87,7 +91,7 @@ flowchart TD
   X --> T
 ```
 
-The whole import is one database transaction. If anything fails halfway, nothing is saved and the user is told to try again. Imports run one at a time, so two people uploading the same file at once can't create the same result twice.
+The whole import is one database transaction. If anything fails halfway, nothing is saved and the user is told to try again. Imports run one at a time, so if two people upload the same file at once, it's imported only once.
 
 ## API
 
