@@ -41,8 +41,13 @@ async function upload(page: Page, name: string, buffer: Buffer): Promise<void> {
 
 /** Checks a page against WCAG 2.2 AA. */
 async function expectAccessible(page: Page): Promise<void> {
-  // Wait for animations to end, because half-faded text fails the contrast check.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((item) => item.finished)));
+  // Half-faded text fails the contrast check. This also waits for loading placeholders to go,
+  // which on a slow computer can happen while the test is already waiting.
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.getAnimations().some((item) => item.playState === 'running')),
+    )
+    .toBe(false);
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
